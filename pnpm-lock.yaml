@@ -50,8 +50,8 @@ importers:
         version: 2.0.3
     devDependencies:
       '@magicians/config':
-        specifier: github:Magicians-Trunk/config#53387be8d0e6d69a12b04f4b1f989b1843a95b24
-        version: https://codeload.github.com/Magicians-Trunk/config/tar.gz/53387be8d0e6d69a12b04f4b1f989b1843a95b24(3bf34dfb0c82778b7d75f7302564cf7d)
+        specifier: 0.1.0
+        version: 0.1.0(3bf34dfb0c82778b7d75f7302564cf7d)
       '@types/node':
         specifier: 24.19.1
         version: 24.19.1
@@ -736,9 +736,8 @@ packages:
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
 
-  '@magicians/config@https://codeload.github.com/Magicians-Trunk/config/tar.gz/53387be8d0e6d69a12b04f4b1f989b1843a95b24':
-    resolution: {gitHosted: true, tarball: https://codeload.github.com/Magicians-Trunk/config/tar.gz/53387be8d0e6d69a12b04f4b1f989b1843a95b24}
-    version: 0.1.0
+  '@magicians/config@0.1.0':
+    resolution: {integrity: sha512-gQWcsC7n5DnkeKh59PCBkE7ZGSvLQTQ6onY3kejBNLw3Dv9cqH0YWC2ruVTptRBUZzT8rrADZn9EHpqY76AMQg==}
     peerDependencies:
       '@nuxt/test-utils': 4.4.0
       '@vitest/coverage-v8': 5.1.2
@@ -6070,7 +6069,7 @@ snapshots:
   '@keyv/serialize@1.1.1':
     optional: true
 
-  '@magicians/config@https://codeload.github.com/Magicians-Trunk/config/tar.gz/53387be8d0e6d69a12b04f4b1f989b1843a95b24(3bf34dfb0c82778b7d75f7302564cf7d)':
+  '@magicians/config@0.1.0(3bf34dfb0c82778b7d75f7302564cf7d)':
     dependencies:
       '@vitest/coverage-v8': 5.1.2(@vitest/browser@5.1.2)(vitest@5.1.2)
       vite-plus: 1.10.0(@types/node@24.19.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.33(typescript@6.0.3))(@vue/language-core@3.4.1)(esbuild@0.28.2)(happy-dom@21.0.4)(jiti@2.7.0)(playwright@1.64.1)(terser@5.51.3)(typescript@6.0.3)(vue-tsc@3.4.1(typescript@6.0.3))(yaml@2.9.1)

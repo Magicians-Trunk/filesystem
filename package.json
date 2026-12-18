@@ -90,7 +90,7 @@
     "pathe": "2.0.3"
   },
   "devDependencies": {
-    "@magicians/config": "github:Magicians-Trunk/config#53387be8d0e6d69a12b04f4b1f989b1843a95b24",
+    "@magicians/config": "0.1.0",
     "@types/node": "24.19.1",
     "@vitest/coverage-v8": "5.1.2",
     "aislop": "0.24.0",

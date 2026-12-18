@@ -26,8 +26,8 @@ overrides:
   undici@>=8.0.0 <8.12.2: 8.12.2
   ws@>=8.0.0 <8.23.0: 8.23.0
   zod@<4.6.7: 4.6.7
-  vite@*: 'npm:@voidzero-dev/vite-plus-core@8.4.2000'
-  vitest@*: '5.1.2'
+  vite@*: npm:@voidzero-dev/vite-plus-core@8.4.2000
+  vitest@*: 5.1.2
 allowBuilds:
   '@parcel/watcher': true
   electron: true
@@ -36,8 +36,6 @@ allowBuilds:
   koffi: false
   unrs-resolver: false
   vue-demi: false
-  '@magicians/config@https://codeload.github.com/Magicians-Trunk/config/tar.gz/53387be8d0e6d69a12b04f4b1f989b1843a95b24': true
-  '@magicians/config@git+ssh://git@github.com/Magicians-Trunk/config.git#53387be8d0e6d69a12b04f4b1f989b1843a95b24': true
 blockExoticSubdeps: false
 peerDependencyRules:
   allowAny:
