@@ -176,29 +176,36 @@ Make the page `folder.html` in the folder of "Use the file system of a browser p
 `/` is the top of the picked folder. The page is at `/folder.html` on Vite's address. Only a browser that gives the File System Access API, such as Chromium, gives `showDirectoryPicker`.
 
 ## Find the path of a picked file
-Make the page `path.html` in the folder of "Use the file system of a browser page". When the person clicks its button, they pick a folder, then a file in it. The page shows the file's path from the folder:
+Make the page `path.html` in the folder of "Use the file system of a browser page". The person picks a folder with its first button. With its second button, they pick a file, and the page shows the file's path from the folder:
 ```
 <!doctype html>
 <html lang="en">
   <body>
-    <button>Show the path of a file</button>
+    <button id="folder">Pick a folder</button>
+    <button id="file">Show the path of a file</button>
     <output></output>
     <script type="module">
       import { pathFrom } from '@magicians/filesystem/path-from';
 
+      let folder;
+
+      async function pickFolder() {
+        folder = await window.showDirectoryPicker();
+      }
+
       async function showPath() {
-        const folder = await window.showDirectoryPicker();
         const [file] = await window.showOpenFilePicker({ startIn: folder });
         const path = await pathFrom(folder, file);
         document.querySelector('output').textContent = path ?? 'The file is not in the folder.';
       }
 
-      document.querySelector('button').addEventListener('click', showPath);
+      document.querySelector('#folder').addEventListener('click', pickFolder);
+      document.querySelector('#file').addEventListener('click', showPath);
     </script>
   </body>
 </html>
 ```
-`startIn` opens the file picker in the picked folder. The page is at `/path.html` on Vite's address. For a file `guide.md` in the folder `docs` of the picked folder, the page shows `/docs/guide.md`. For a file outside the picked folder, it shows `The file is not in the folder.`
+A browser opens a picker only right after a click, so each picker has a button of its own. `startIn` opens the file picker in the picked folder. The page is at `/path.html` on Vite's address. For a file `guide.md` in the folder `docs` of the picked folder, the page shows `/docs/guide.md`. For a file outside the picked folder, it shows `The file is not in the folder.`
 
 ## Develop @magicians/filesystem
 Run each check in the package folder. To lint the code, run this command:
