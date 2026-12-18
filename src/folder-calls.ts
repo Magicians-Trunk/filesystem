@@ -124,15 +124,17 @@ async function statsOfHandle(
 }
 
 /**
- * Whether a handle is a folder, as memfs types one. The browser's own type and memfs's differ only
- * in what `isSameEntry` gives, a promise or an answer.
+ * A folder's handle, as the browser gives one or as memfs makes one in memory. The two types differ
+ * only in what `isSameEntry` gives, a promise or an answer, which the layer never calls.
  */
-const isFolder = (
-  handle: FileSystemHandle,
-): handle is FileSystemDirectoryHandle & IFileSystemDirectoryHandle => handle.kind === 'directory';
+export type BrowserFolder = FileSystemDirectoryHandle | IFileSystemDirectoryHandle;
+
+/** Whether a folder's handle is a folder, as memfs types one. A handle of a file is not. */
+const isFolder = (handle: BrowserFolder): handle is IFileSystemDirectoryHandle =>
+  handle.kind === 'directory';
 
 /** A folder's handle as memfs takes it. A handle that is not a folder is refused. */
-function folderOf(handle: FileSystemDirectoryHandle) {
+function folderOf(handle: BrowserFolder) {
   if (!isFolder(handle)) {
     throw new TypeError(`${handle.name} is a file, and the file system needs a folder.`);
   }
@@ -147,10 +149,10 @@ export class FolderCalls implements FileCalls {
   private readonly calls: NodeCalls;
 
   /**
-   * The promise form of a folder that the browser gave, such as one that the person picked. A handle
-   * of a file is refused with a `TypeError`.
+   * The promise form of a folder that the browser gave, such as one that the person picked, or one
+   * that memfs makes in memory. A handle of a file is refused with a `TypeError`.
    */
-  constructor(folder: FileSystemDirectoryHandle) {
+  constructor(folder: BrowserFolder) {
     this.root = folderOf(folder);
     this.calls = new NodeCalls(new FsaNodeFs(this.root).promises);
     this.constants = this.calls.constants;

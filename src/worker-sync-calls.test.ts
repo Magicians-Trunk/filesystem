@@ -66,7 +66,7 @@ async function synced<Result>(
 let folder: Served;
 
 beforeEach(async () => {
-  const files = new FolderCalls(Object(fsa({ mode: 'readwrite' }).dir));
+  const files = new FolderCalls(fsa({ mode: 'readwrite' }).dir);
   await files.mkdir('/p');
   await files.writeFile('/p/a.md', 'a!');
   folder = served(files);

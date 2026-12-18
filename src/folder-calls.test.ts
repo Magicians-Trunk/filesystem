@@ -2,10 +2,11 @@ import { add, commit, init, statusMatrix } from 'isomorphic-git';
 import { fsa } from 'memfs/lib/fsa/index.js';
 import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vite-plus/test';
 import { FILE_MODE, FOLDER_MODE, FolderCalls } from './folder-calls.ts';
+import type { IFileSystemDirectoryHandle } from 'memfs/lib/fsa/index.js';
 
 /** A browser's folder in memory, as memfs gives one, with a project's folder and a file. */
 async function made() {
-  const calls = new FolderCalls(Object(fsa({ mode: 'readwrite' }).dir));
+  const calls = new FolderCalls(fsa({ mode: 'readwrite' }).dir);
   await calls.mkdir('/p/sub', { recursive: true });
   await calls.writeFile('/p/a.md', 'a');
   await calls.writeFile('/p/sub/b.md', 'b');
@@ -18,8 +19,10 @@ afterEach(() => {
 });
 
 describe("a browser's folder in the layer's promise form", () => {
-  it("takes the browser's own handle of a folder, such as one that the person picked", () => {
-    expectTypeOf(FolderCalls).constructorParameters.toEqualTypeOf<[FileSystemDirectoryHandle]>();
+  it("takes the browser's own handle of a folder, or memfs's in memory, with no cast", () => {
+    expectTypeOf(FolderCalls).constructorParameters.toEqualTypeOf<
+      [FileSystemDirectoryHandle | IFileSystemDirectoryHandle]
+    >();
   });
 
   it("gives a file's real size and time of last write, and a folder's kind", async () => {
@@ -98,7 +101,7 @@ describe("a browser's folder in the layer's promise form", () => {
 
   it('passes on each failure of a removal with force, past one of what is not there', async () => {
     const { dir } = fsa({ mode: 'readwrite' });
-    const calls = new FolderCalls(Object(dir));
+    const calls = new FolderCalls(dir);
     await calls.writeFile('/a.md', 'a');
     await calls.rm('/none/b.md', { force: true });
     await expect(calls.rm('/a.md/b.md', { force: true })).rejects.toMatchObject({
@@ -220,7 +223,7 @@ describe("a browser's folder in the layer's promise form", () => {
 
   it("gives the copy's own failure, where the removal of what it copied fails too", async () => {
     const { dir } = fsa({ mode: 'readwrite' });
-    const calls = new FolderCalls(Object(dir));
+    const calls = new FolderCalls(dir);
     await calls.mkdir('/p/sub', { recursive: true });
     await calls.writeFile('/p/sub/b.md', 'b');
     await calls.mkdir('/q');
@@ -242,7 +245,7 @@ describe("a browser's folder in the layer's promise form", () => {
 
   it("throws any other refusal of the browser's, with its own error as the cause", async () => {
     const { dir } = fsa({ mode: 'readwrite' });
-    const calls = new FolderCalls(Object(dir));
+    const calls = new FolderCalls(dir);
     await calls.mkdir('/p');
     const lapsed = new DOMException('The permission lapsed.', 'NotAllowedError');
     vi.spyOn(dir, 'getDirectoryHandle').mockRejectedValue(lapsed);

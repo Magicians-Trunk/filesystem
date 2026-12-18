@@ -21,7 +21,7 @@ describe('the sync worker', () => {
     await import('./sync-worker.ts');
     const [type, onStart] = listen.mock.calls[0]!;
     const start: SyncWorkerStart = {
-      folder: Object(fsa({ mode: 'readwrite' }).dir),
+      folder: fsa({ mode: 'readwrite' }).dir,
       buffer: new SharedArrayBuffer(1),
     };
     onStart({ data: start });

@@ -17,6 +17,6 @@ interface ServerStart {
 const { buffer, over }: ServerStart = workerData;
 parentPort!.postMessage('ready', []);
 await (over === 'folder'
-  ? serveFolder({ folder: Object(fsa({ mode: 'readwrite' }).dir), buffer })
+  ? serveFolder({ folder: fsa({ mode: 'readwrite' }).dir, buffer })
   : serveCalls(buffer, () => memoryFileSystem().promises));
 parentPort!.postMessage('stopped', []);

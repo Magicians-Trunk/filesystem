@@ -9,11 +9,12 @@ import { stepped } from './folder-steps.ts';
 import { answerOf, refusalOf, tooLarge } from './sync-answers.ts';
 import { answerCall, breakChannel, stepOn, waitForCall } from './sync-channel.ts';
 import type { FileCalls } from './file-calls.ts';
+import type { BrowserFolder } from './folder-calls.ts';
 import type { Call } from './sync-answers.ts';
 
 /** What the page sends its sync worker to start it: the folder, and the channel's memory. */
 export interface SyncWorkerStart {
-  folder: FileSystemDirectoryHandle;
+  folder: BrowserFolder;
   buffer: SharedArrayBuffer;
 }
 

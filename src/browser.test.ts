@@ -3,8 +3,14 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { browserFileSystem, WORKER_START_MS } from './browser.ts';
 import { WorkerSyncCalls } from './worker-sync-calls.ts';
 
-/** How a fake sync worker answers the page: ready, with an error, or not at all. */
-type Answer = 'ready' | 'error' | 'none';
+/**
+ * How a fake sync worker answers the page: ready, with an error, not at all, or with a refusal of
+ * the post itself, as a browser refuses a start that it can't clone.
+ */
+type Answer = 'ready' | 'error' | 'none' | 'uncloneable';
+
+/** The browser's refusal of a post that holds what it can't clone. */
+const UNCLONEABLE = new DOMException('The folder could not be cloned.', 'DataCloneError');
 
 /** A sync worker as the page sees it, which answers as the test says. */
 class FakeWorker extends EventTarget {
@@ -23,6 +29,9 @@ class FakeWorker extends EventTarget {
   }
 
   postMessage(start: unknown) {
+    if (FakeWorker.answer === 'uncloneable') {
+      throw UNCLONEABLE;
+    }
     this.started.push(start);
     if (FakeWorker.answer === 'ready') {
       this.dispatchEvent(new MessageEvent('message', { data: { ready: true } }));
@@ -126,6 +135,16 @@ describe("a browser's file system", () => {
     expect(files.sync).toBeUndefined();
     expect(files.whyNoSync).toMatchObject({ code: 'ETIMEDOUT', path: '/sync-worker.js' });
     expect(FakeWorker.made[0]!.terminate).toHaveBeenCalledOnce();
+  });
+
+  it('ends the worker and its wait where the browser refuses to post the start', async () => {
+    browserWith();
+    isolated('uncloneable');
+    vi.useFakeTimers();
+    const files = await browserFileSystem({ syncWorker: '/sync-worker.js' });
+    expect([files.sync, files.whyNoSync]).toEqual([undefined, UNCLONEABLE]);
+    expect(FakeWorker.made[0]!.terminate).toHaveBeenCalledOnce();
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('has no sync form on an isolated page that names no sync worker', async () => {

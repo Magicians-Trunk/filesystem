@@ -81,7 +81,8 @@
     "format": "vp fmt",
     "prepack": "vp run build",
     "slop:check": "aislop ci",
-    "knip": "knip --tsConfig tsconfig.build.json"
+    "knip": "knip --tsConfig tsconfig.build.json",
+    "live:check": "vp test run --config vitest.live.config.ts"
   },
   "dependencies": {
     "@jsonjoy.com/fs-fsa-to-node": "4.80.1",

@@ -50,7 +50,7 @@ describe("a folder's steps", () => {
 
   it('carries a whole move of a folder through FolderCalls, step by step', async () => {
     const { step, counted } = await made();
-    const calls = new FolderCalls(Object(counted));
+    const calls = new FolderCalls(counted);
     await calls.rename('/sub', '/moved');
     expect(await calls.readdir('/moved')).toEqual(['b.md']);
     expect(step.mock.calls.length).toBeGreaterThan(10);

@@ -1,6 +1,6 @@
 {
-  // The live check, which no test runs, and the worker that it starts.
-  "entry": ["live/*.live.ts", "live/sync-server.ts"],
+  // The live check, which no test runs, the worker that it starts, and the config that runs it.
+  "entry": ["live/*.live.ts", "live/sync-server.ts", "vitest.live.config.ts"],
   "rules": {
     // In The Trunk, the catalog is the root's. A copy out writes each version in its place.
     "catalogReferences": "off",

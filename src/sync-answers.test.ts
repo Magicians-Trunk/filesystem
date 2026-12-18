@@ -7,7 +7,7 @@ import type { Call } from './sync-answers.ts';
 
 /** The worker's answers on a browser's folder in memory, with a file and a folder. */
 async function made() {
-  const files = new FolderCalls(Object(fsa({ mode: 'readwrite' }).dir));
+  const files = new FolderCalls(fsa({ mode: 'readwrite' }).dir);
   await files.mkdir('/p');
   await files.writeFile('/p/a.md', 'a');
   const answer = answerOf(files);

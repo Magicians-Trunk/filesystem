@@ -4,13 +4,12 @@ import { pathFrom } from './path-from.ts';
 
 /** A folder in memory, as a browser hands one over, with a folder and a file inside it. */
 async function pickedFolders() {
-  const { dir } = fsa({ mode: 'readwrite' });
-  const top: FileSystemDirectoryHandle = Object(dir);
+  const top = fsa({ mode: 'readwrite' }).dir;
   const guide = await (
     await top.getDirectoryHandle('docs', { create: true })
   ).getDirectoryHandle('guide', { create: true });
   const note = await guide.getFileHandle('a.md', { create: true });
-  const other: FileSystemDirectoryHandle = Object(fsa({ mode: 'readwrite' }).dir);
+  const other = fsa({ mode: 'readwrite' }).dir;
   return { top, guide, note, other };
 }
 

@@ -84,8 +84,8 @@ async function startWorker(address: string, start: SyncWorkerStart): Promise<Wor
     () => reject(new Error(`The sync worker at ${address} did not load or failed as it started.`)),
     { once: true },
   );
-  worker.postMessage(start, { transfer: [] });
   try {
+    worker.postMessage(start, { transfer: [] });
     await promise;
     return worker;
   } catch (thrown) {

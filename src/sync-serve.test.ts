@@ -43,7 +43,7 @@ describe("the sync worker's end", () => {
     const { dir, core } = fsa({ mode: 'readwrite' });
     asked(channel, 'mkdir', ['/made']);
     closedAtNextWait(channel);
-    await serveFolder({ folder: Object(dir), buffer: channel.buffer });
+    await serveFolder({ folder: dir, buffer: channel.buffer });
     expect(core.getLink(['made'])).not.toBeNull();
     expect(stepOn).toHaveBeenCalledWith(channel.buffer);
   });
