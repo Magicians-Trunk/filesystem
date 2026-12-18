@@ -5,17 +5,15 @@
 import { basename, dirname, join } from 'pathe';
 import {
   bytesOf,
-  encodingOf,
   entryOf,
   isEntry,
   isName,
   kindOf,
   nameOf,
-  refused,
-  refuseRename,
   statsOf,
   writeOptionsOf,
 } from './node-answers.ts';
+import { encodingOf, refused, refuseRename } from '../file-calls/node-refusals.ts';
 import type { IFs } from 'memfs';
 import type {
   AsBytes,
@@ -24,8 +22,9 @@ import type {
   FolderEntry,
   RemoveOptions,
   WriteOptions,
-} from './file-calls.ts';
-import type { Kind, VendorEntry, VendorName } from './node-answers.ts';
+} from '../file-calls/file-calls.ts';
+import type { Kind } from '../file-calls/node-refusals.ts';
+import type { VendorEntry, VendorName } from './node-answers.ts';
 
 /** The sync calls of memfs's file system in memory that the layer makes. */
 export type VendorSyncCalls = Pick<

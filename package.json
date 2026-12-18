@@ -11,32 +11,32 @@
   "description": "One file layer, in node's forms, over the disk, memory and the browser's own file systems, which isomorphic-git takes as its fs.",
   "exports": {
     "./file-calls": {
-      "types": "./dist/file-calls.d.ts",
-      "default": "./dist/file-calls.js"
+      "types": "./dist/file-calls/file-calls.d.ts",
+      "default": "./dist/file-calls/file-calls.js"
     },
     "./disk": {
-      "types": "./dist/disk.d.ts",
-      "default": "./dist/disk.js"
+      "types": "./dist/disk/disk.d.ts",
+      "default": "./dist/disk/disk.js"
     },
     "./memory": {
-      "types": "./dist/memory.d.ts",
-      "default": "./dist/memory.js"
+      "types": "./dist/memory/memory.d.ts",
+      "default": "./dist/memory/memory.js"
     },
     "./folder-calls": {
-      "types": "./dist/folder-calls.d.ts",
-      "default": "./dist/folder-calls.js"
+      "types": "./dist/folder-calls/folder-calls.d.ts",
+      "default": "./dist/folder-calls/folder-calls.js"
     },
     "./browser": {
-      "types": "./dist/browser.d.ts",
-      "default": "./dist/browser.js"
+      "types": "./dist/browser/browser.d.ts",
+      "default": "./dist/browser/browser.js"
     },
     "./sync-worker": {
-      "types": "./dist/sync-worker.d.ts",
-      "default": "./dist/sync-worker.js"
+      "types": "./dist/sync-worker/sync-worker.d.ts",
+      "default": "./dist/sync-worker/sync-worker.js"
     },
     "./path-from": {
-      "types": "./dist/path-from.d.ts",
-      "default": "./dist/path-from.js"
+      "types": "./dist/path-from/path-from.d.ts",
+      "default": "./dist/path-from/path-from.js"
     }
   },
   "files": [
@@ -47,32 +47,32 @@
   "publishConfig": {
     "exports": {
       "./file-calls": {
-        "types": "./dist/file-calls.d.ts",
-        "default": "./dist/file-calls.js"
+        "types": "./dist/file-calls/file-calls.d.ts",
+        "default": "./dist/file-calls/file-calls.js"
       },
       "./disk": {
-        "types": "./dist/disk.d.ts",
-        "default": "./dist/disk.js"
+        "types": "./dist/disk/disk.d.ts",
+        "default": "./dist/disk/disk.js"
       },
       "./memory": {
-        "types": "./dist/memory.d.ts",
-        "default": "./dist/memory.js"
+        "types": "./dist/memory/memory.d.ts",
+        "default": "./dist/memory/memory.js"
       },
       "./folder-calls": {
-        "types": "./dist/folder-calls.d.ts",
-        "default": "./dist/folder-calls.js"
+        "types": "./dist/folder-calls/folder-calls.d.ts",
+        "default": "./dist/folder-calls/folder-calls.js"
       },
       "./browser": {
-        "types": "./dist/browser.d.ts",
-        "default": "./dist/browser.js"
+        "types": "./dist/browser/browser.d.ts",
+        "default": "./dist/browser/browser.js"
       },
       "./sync-worker": {
-        "types": "./dist/sync-worker.d.ts",
-        "default": "./dist/sync-worker.js"
+        "types": "./dist/sync-worker/sync-worker.d.ts",
+        "default": "./dist/sync-worker/sync-worker.js"
       },
       "./path-from": {
-        "types": "./dist/path-from.d.ts",
-        "default": "./dist/path-from.js"
+        "types": "./dist/path-from/path-from.d.ts",
+        "default": "./dist/path-from/path-from.js"
       }
     }
   },

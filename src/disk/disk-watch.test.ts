@@ -2,7 +2,7 @@ import { EventEmitter } from 'node:events';
 import * as sync from 'node:fs';
 import { describe, expect, it, vi } from 'vite-plus/test';
 import { diskWatch } from './disk.ts';
-import type { Watcher, WatchEvent } from './file-calls.ts';
+import type { Watcher, WatchEvent } from '../file-calls/file-calls.ts';
 
 // node's watch, at the boundary: no test watches the real disk.
 vi.mock('node:fs', async (real) => ({

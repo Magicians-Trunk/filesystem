@@ -4,12 +4,12 @@
  * Where it fails outside a call's answer, it breaks the channel, so each call refuses with the
  * failure as its cause.
  */
-import { FolderCalls } from './folder-calls.ts';
+import { FolderCalls } from '../folder-calls/folder-calls.ts';
 import { stepped } from './folder-steps.ts';
 import { answerOf, refusalOf, tooLarge } from './sync-answers.ts';
 import { answerCall, breakChannel, stepOn, waitForCall } from './sync-channel.ts';
-import type { FileCalls } from './file-calls.ts';
-import type { BrowserFolder } from './folder-calls.ts';
+import type { FileCalls } from '../file-calls/file-calls.ts';
+import type { BrowserFolder } from '../folder-calls/folder-calls.ts';
 import type { Call } from './sync-answers.ts';
 
 /** What the page sends its sync worker to start it: the folder, and the channel's memory. */

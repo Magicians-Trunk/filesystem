@@ -9,8 +9,8 @@
  */
 import { FsaNodeFs } from '@jsonjoy.com/fs-fsa-to-node';
 import { dirname, join, resolve } from 'pathe';
-import { NodeCalls } from './node-calls.ts';
-import { encodingOf, refused, refusedFolder, refuseRename } from './node-answers.ts';
+import { NodeCalls } from '../memory/node-calls.ts';
+import { encodingOf, refused, refusedFolder, refuseRename } from '../file-calls/node-refusals.ts';
 import type { IFileSystemDirectoryHandle, IFileSystemFileHandle } from 'memfs/lib/fsa/index.js';
 import type {
   AsBytes,
@@ -20,7 +20,7 @@ import type {
   FolderEntry,
   RemoveOptions,
   WriteOptions,
-} from './file-calls.ts';
+} from '../file-calls/file-calls.ts';
 
 /** The bits of a file's mode, as node gives them for a file anyone may read. A browser keeps none. */
 export const FILE_MODE = 0o100644;

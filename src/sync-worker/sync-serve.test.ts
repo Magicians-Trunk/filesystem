@@ -1,6 +1,6 @@
 import { fsa } from 'memfs/lib/fsa/index.js';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
-import { memoryFileSystem } from './memory.ts';
+import { memoryFileSystem } from '../memory/memory.ts';
 import { ANSWER_WAIT_MS, stepOn, SyncChannel } from './sync-channel.ts';
 import { serveCalls, serveFolder } from './sync-serve.ts';
 import type * as Channel from './sync-channel.ts';

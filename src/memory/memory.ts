@@ -6,7 +6,7 @@ import { memfs } from 'memfs';
 import { NodeCalls } from './node-calls.ts';
 import { NodeSyncCalls } from './node-sync-calls.ts';
 import type { IFs, NestedDirectoryJSON } from 'memfs';
-import type { Watch, WatchEvent, WholeFileSystem } from './file-calls.ts';
+import type { Watch, WatchEvent, WholeFileSystem } from '../file-calls/file-calls.ts';
 
 /** A change's kind, from memfs's name for it: `'rename'` or `'change'`, as node names them. */
 const eventOf = (event: string): WatchEvent => (event === 'rename' ? 'rename' : 'change');

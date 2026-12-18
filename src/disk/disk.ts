@@ -5,7 +5,7 @@
  */
 import * as sync from 'node:fs';
 import * as promises from 'node:fs/promises';
-import type { FileCalls, FileSyncCalls, Watch, WholeFileSystem } from './file-calls.ts';
+import type { FileCalls, FileSyncCalls, Watch, WholeFileSystem } from '../file-calls/file-calls.ts';
 
 /** The disk's promise form, the calls of `node:fs/promises`. */
 export const disk: FileCalls = { ...promises };

@@ -5,8 +5,8 @@
  */
 import { parentPort, workerData } from 'node:worker_threads';
 import { fsa } from 'memfs/lib/fsa/index.js';
-import { memoryFileSystem } from '../src/memory.ts';
-import { serveCalls, serveFolder } from '../src/sync-serve.ts';
+import { memoryFileSystem } from '../src/memory/memory.ts';
+import { serveCalls, serveFolder } from '../src/sync-worker/sync-serve.ts';
 
 /** What the check sends its server: the channel's memory, and what the server serves. */
 interface ServerStart {

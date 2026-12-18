@@ -3,26 +3,26 @@
  * memory. The page's call blocks the test's one thread, so the worker cannot answer while it waits.
  * Each call is made twice: once to learn what the page asks, which the clock gives up on at once,
  * and once more, when the worker's answer, made in between, comes back at the page's first look at
- * the clock. The worker's loop is checked in `sync-serve.test.ts`, and a real round trip to a
+ * the clock. The worker's loop is checked in `../sync-worker/sync-serve.test.ts`, and a real round trip to a
  * worker thread in the live check `live/sync-worker.live.ts`.
  */
 import { fsa } from 'memfs/lib/fsa/index.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
-import { FolderCalls } from './folder-calls.ts';
-import { memoryFileSystem } from './memory.ts';
-import { EISDIR_ERRNO } from './node-answers.ts';
-import { answerOf, tooLarge } from './sync-answers.ts';
+import { FolderCalls } from '../folder-calls/folder-calls.ts';
+import { memoryFileSystem } from '../memory/memory.ts';
+import { EISDIR_ERRNO } from '../file-calls/node-refusals.ts';
+import { answerOf, tooLarge } from '../sync-worker/sync-answers.ts';
 import {
   ANSWER_WAIT_MS,
   CHANNEL_BYTES,
   giveAnswer,
   SyncChannel,
   takeCall,
-} from './sync-channel.ts';
+} from '../sync-worker/sync-channel.ts';
 import { WorkerSyncCalls } from './worker-sync-calls.ts';
-import type { FileCalls } from './file-calls.ts';
-import type { Call } from './sync-answers.ts';
-import type { Carried } from './sync-channel.ts';
+import type { FileCalls } from '../file-calls/file-calls.ts';
+import type { Call } from '../sync-worker/sync-answers.ts';
+import type { Carried } from '../sync-worker/sync-channel.ts';
 
 /** A sync form over a channel to the worker's answers on `files`. */
 function served(files: FileCalls) {

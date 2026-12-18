@@ -4,8 +4,8 @@
  * answers and refusals as the promise form, and refuses as node does where the channel cannot
  * answer (see: `SyncChannel`).
  */
-import { encodingOf } from './node-answers.ts';
-import { errorOf } from './sync-answers.ts';
+import { encodingOf } from '../file-calls/node-refusals.ts';
+import { errorOf } from '../sync-worker/sync-answers.ts';
 import type {
   AsBytes,
   AsText,
@@ -14,9 +14,9 @@ import type {
   FolderEntry,
   RemoveOptions,
   WriteOptions,
-} from './file-calls.ts';
-import type { Asked, Reply, WiredEntry, WiredStats } from './sync-answers.ts';
-import type { SyncChannel } from './sync-channel.ts';
+} from '../file-calls/file-calls.ts';
+import type { Asked, Reply, WiredEntry, WiredStats } from '../sync-worker/sync-answers.ts';
+import type { SyncChannel } from '../sync-worker/sync-channel.ts';
 
 /** A file's stats that crossed the channel, as node gives them, with each `is` call. */
 const statsOf = (stats: WiredStats): FileStats => ({

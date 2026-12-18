@@ -1,15 +1,15 @@
 /**
  * The sync form with its worker in a thread of its own, as a browser runs it: a real round trip
  * through the shared memory, which the tests make on one thread in turns (see
- * `src/worker-sync-calls.test.ts`). It must show that each call gets its own answer while the
+ * `src/browser/worker-sync-calls.test.ts`). It must show that each call gets its own answer while the
  * worker runs beside the page, and that the worker stops when the page closes the channel. It runs
  * on this computer's node, against a browser's folder in memory as memfs gives one.
  */
 import { once } from 'node:events';
 import { Worker } from 'node:worker_threads';
 import { describe, expect, it } from 'vite-plus/test';
-import { SyncChannel } from '../src/sync-channel.ts';
-import { WorkerSyncCalls } from '../src/worker-sync-calls.ts';
+import { SyncChannel } from '../src/sync-worker/sync-channel.ts';
+import { WorkerSyncCalls } from '../src/browser/worker-sync-calls.ts';
 
 /** A sync form over a server in a thread of its own, on a browser's folder or on memfs's memory. */
 async function served(over: 'folder' | 'memory') {

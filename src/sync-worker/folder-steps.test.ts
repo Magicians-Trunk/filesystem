@@ -1,6 +1,6 @@
 import { fsa } from 'memfs/lib/fsa/index.js';
 import { describe, expect, it, vi } from 'vite-plus/test';
-import { FolderCalls } from './folder-calls.ts';
+import { FolderCalls } from '../folder-calls/folder-calls.ts';
 import { stepped } from './folder-steps.ts';
 
 /** A browser's folder in memory, with a file and a folder in it, which counts its steps. */

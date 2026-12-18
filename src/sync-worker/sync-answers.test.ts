@@ -1,8 +1,8 @@
 import { fsa } from 'memfs/lib/fsa/index.js';
 import { describe, expect, it } from 'vite-plus/test';
-import { FolderCalls } from './folder-calls.ts';
+import { FolderCalls } from '../folder-calls/folder-calls.ts';
 import { answerOf, errorOf, refusalOf, tooLarge } from './sync-answers.ts';
-import { EISDIR_ERRNO } from './node-answers.ts';
+import { EISDIR_ERRNO } from '../file-calls/node-refusals.ts';
 import type { Call } from './sync-answers.ts';
 
 /** The worker's answers on a browser's folder in memory, with a file and a folder. */

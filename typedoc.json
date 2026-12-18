@@ -3,13 +3,13 @@
   "name": "@magicians/filesystem reference",
   // Each export of the package.
   "entryPoints": [
-    "src/file-calls.ts",
-    "src/disk.ts",
-    "src/memory.ts",
-    "src/folder-calls.ts",
-    "src/browser.ts",
-    "src/sync-worker.ts",
-    "src/path-from.ts"
+    "src/file-calls/file-calls.ts",
+    "src/disk/disk.ts",
+    "src/memory/memory.ts",
+    "src/folder-calls/folder-calls.ts",
+    "src/browser/browser.ts",
+    "src/sync-worker/sync-worker.ts",
+    "src/path-from/path-from.ts"
   ],
   "exclude": ["**/*.test.ts"],
   "tsconfig": "tsconfig.build.json",

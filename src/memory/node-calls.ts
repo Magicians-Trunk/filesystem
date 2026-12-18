@@ -8,17 +8,15 @@
 import { basename, dirname, join } from 'pathe';
 import {
   bytesOf,
-  encodingOf,
   entryOf,
   isEntry,
   isName,
   kindOf,
   nameOf,
-  refused,
-  refuseRename,
   statsOf,
   writeOptionsOf,
 } from './node-answers.ts';
+import { encodingOf, refused, refuseRename } from '../file-calls/node-refusals.ts';
 import type {
   AsBytes,
   AsText,
@@ -27,8 +25,9 @@ import type {
   OpenFile,
   RemoveOptions,
   WriteOptions,
-} from './file-calls.ts';
-import type { Kind, VendorCalls, VendorEntry, VendorName } from './node-answers.ts';
+} from '../file-calls/file-calls.ts';
+import type { Kind } from '../file-calls/node-refusals.ts';
+import type { VendorCalls, VendorEntry, VendorName } from './node-answers.ts';
 
 /**
  * What is at a path: what a link leads to, or with `itself` the link itself, which a rename moves.

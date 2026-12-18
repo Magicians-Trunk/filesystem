@@ -1,7 +1,7 @@
 import type * as sync from 'node:fs';
 import type * as promises from 'node:fs/promises';
 import { describe, expect, expectTypeOf, it } from 'vite-plus/test';
-import { disk, diskFileSystem, diskSync, diskWatch } from './disk.ts';
+import { disk, diskFileSystem, diskSync, diskWatch } from '../disk/disk.ts';
 import type { PromiseFsClient } from 'isomorphic-git';
 import type { FileCalls, FileSyncCalls, FileSystem, Watcher } from './file-calls.ts';
 

@@ -6,13 +6,13 @@
  * goes through the package's sync worker, which needs a cross-origin isolated page. Elsewhere, or
  * where the worker does not start, the file system has its promise form alone, and says why.
  */
-import { FolderCalls } from './folder-calls.ts';
-import { memoryFileSystem } from './memory.ts';
-import { refused } from './node-answers.ts';
-import { SyncChannel } from './sync-channel.ts';
+import { FolderCalls } from '../folder-calls/folder-calls.ts';
+import { memoryFileSystem } from '../memory/memory.ts';
+import { refused } from '../file-calls/node-refusals.ts';
+import { SyncChannel } from '../sync-worker/sync-channel.ts';
 import { WorkerSyncCalls } from './worker-sync-calls.ts';
-import type { FileSystem } from './file-calls.ts';
-import type { SyncWorkerStart } from './sync-serve.ts';
+import type { FileSystem } from '../file-calls/file-calls.ts';
+import type { SyncWorkerStart } from '../sync-worker/sync-serve.ts';
 
 /**
  * How long the page waits for its sync worker to say that it is ready: long enough for the worker's

@@ -5,7 +5,7 @@
  * answer as the answer to another call, and refuses a call at once while the worker is still on the
  * one before it.
  */
-import { refused } from './node-answers.ts';
+import { refused } from '../file-calls/node-refusals.ts';
 import { errorOf } from './sync-answers.ts';
 import type { Refusal } from './sync-answers.ts';
 

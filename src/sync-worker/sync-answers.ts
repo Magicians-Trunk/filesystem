@@ -2,8 +2,8 @@
  * The calls that cross the sync channel, and the worker's answers to them: each call of the sync
  * form, as the worker makes it of the promise form, and its answer or refusal, as node gives them.
  */
-import { refused } from './node-answers.ts';
-import type { FileCalls, FileStats, FolderEntry } from './file-calls.ts';
+import { refused } from '../file-calls/node-refusals.ts';
+import type { FileCalls, FileStats, FolderEntry } from '../file-calls/file-calls.ts';
 import type { Carried, Wired } from './sync-channel.ts';
 
 /** The arguments of each call, as they cross. A file's bytes cross beside them. */
