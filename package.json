@@ -1,0 +1,104 @@
+{
+  "name": "@magicians/filesystem",
+  "version": "0.1.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Magicians-Trunk/filesystem.git"
+  },
+  "license": "Apache-2.0",
+  "packageManager": "pnpm@11.13.1",
+  "type": "module",
+  "description": "One file layer, in node's forms, over the disk, memory and the browser's own file systems, which isomorphic-git takes as its fs.",
+  "exports": {
+    "./file-calls": {
+      "types": "./dist/file-calls.d.ts",
+      "default": "./dist/file-calls.js"
+    },
+    "./disk": {
+      "types": "./dist/disk.d.ts",
+      "default": "./dist/disk.js"
+    },
+    "./memory": {
+      "types": "./dist/memory.d.ts",
+      "default": "./dist/memory.js"
+    },
+    "./folder-calls": {
+      "types": "./dist/folder-calls.d.ts",
+      "default": "./dist/folder-calls.js"
+    },
+    "./browser": {
+      "types": "./dist/browser.d.ts",
+      "default": "./dist/browser.js"
+    },
+    "./sync-worker": {
+      "types": "./dist/sync-worker.d.ts",
+      "default": "./dist/sync-worker.js"
+    },
+    "./path-from": {
+      "types": "./dist/path-from.d.ts",
+      "default": "./dist/path-from.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "publishConfig": {
+    "exports": {
+      "./file-calls": {
+        "types": "./dist/file-calls.d.ts",
+        "default": "./dist/file-calls.js"
+      },
+      "./disk": {
+        "types": "./dist/disk.d.ts",
+        "default": "./dist/disk.js"
+      },
+      "./memory": {
+        "types": "./dist/memory.d.ts",
+        "default": "./dist/memory.js"
+      },
+      "./folder-calls": {
+        "types": "./dist/folder-calls.d.ts",
+        "default": "./dist/folder-calls.js"
+      },
+      "./browser": {
+        "types": "./dist/browser.d.ts",
+        "default": "./dist/browser.js"
+      },
+      "./sync-worker": {
+        "types": "./dist/sync-worker.d.ts",
+        "default": "./dist/sync-worker.js"
+      },
+      "./path-from": {
+        "types": "./dist/path-from.d.ts",
+        "default": "./dist/path-from.js"
+      }
+    }
+  },
+  "scripts": {
+    "docs:reference": "typedoc",
+    "format": "vp fmt",
+    "prepack": "vp run build",
+    "slop:check": "aislop ci",
+    "knip": "knip --tsConfig tsconfig.build.json"
+  },
+  "dependencies": {
+    "@jsonjoy.com/fs-fsa-to-node": "4.80.1",
+    "memfs": "4.80.1",
+    "pathe": "2.0.3"
+  },
+  "devDependencies": {
+    "@magicians/config": "github:Magicians-Trunk/config#53387be8d0e6d69a12b04f4b1f989b1843a95b24",
+    "@types/node": "24.19.1",
+    "@vitest/coverage-v8": "5.1.2",
+    "aislop": "0.24.0",
+    "isomorphic-git": "1.44.19",
+    "knip": "6.53.0",
+    "typedoc": "0.28.20",
+    "typedoc-plugin-markdown": "4.14.1",
+    "typescript": "6.0.3",
+    "vite-plus": "1.10.0",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "name": "@magicians/filesystem reference",
+  // Each export of the package.
+  "entryPoints": [
+    "src/file-calls.ts",
+    "src/disk.ts",
+    "src/memory.ts",
+    "src/folder-calls.ts",
+    "src/browser.ts",
+    "src/sync-worker.ts",
+    "src/path-from.ts"
+  ],
+  "exclude": ["**/*.test.ts"],
+  "tsconfig": "tsconfig.build.json",
+  "plugin": ["typedoc-plugin-markdown"],
+  "out": "docs/reference/api",
+  "readme": "none",
+  "excludePrivate": true,
+  "excludeInternal": true,
+  "validation": { "notExported": true, "invalidLink": true, "notDocumented": true },
+  "requiredToBeDocumented": [
+    "Enum",
+    "EnumMember",
+    "Variable",
+    "Function",
+    "Class",
+    "Interface",
+    "Property",
+    "Method",
+    "Accessor",
+    "TypeAlias"
+  ],
+  "treatValidationWarningsAsErrors": true
+}
