@@ -44,6 +44,35 @@ for (const [filepath, , , stage] of await statusMatrix({ fs, dir: '/notes' })) {
 ```
 The command `node notes-status.ts` prints `a.md staged`, then `b.md not staged`. Code on the desktop gives `diskFileSystem` in place of `fs`, and changes files on the disk.
 
+## Read and write a file on the disk
+Install the package as "Use git on a file system in memory" says. The file `note-on-disk.ts`, in that folder, writes a note on the disk, and prints what it reads back:
+```
+import { diskFileSystem } from '@magicians/filesystem/disk';
+
+const { promises } = diskFileSystem;
+await promises.writeFile('note.md', 'A note on the disk.');
+process.stdout.write(`${await promises.readFile('note.md', 'utf8')}\n`);
+```
+`note.md` is the path of the note, from the folder where node runs. The command `node note-on-disk.ts` writes `note.md`, and prints `A note on the disk.`
+
+## Write code that runs on each file system
+A function that takes a `FileSystem` runs on the disk, in memory and in a browser page. The file `note-count.ts` counts the notes in a folder in memory, and in a folder on the disk:
+```
+import { diskFileSystem } from '@magicians/filesystem/disk';
+import { memoryFileSystem } from '@magicians/filesystem/memory';
+import type { FileSystem } from '@magicians/filesystem/file-calls';
+
+async function noteCount({ promises }: FileSystem, folder: string) {
+  const names = await promises.readdir(folder);
+  return names.filter((name) => name.endsWith('.md')).length;
+}
+
+const memory = memoryFileSystem({ '/notes/a.md': 'A note.', '/notes/b.md': 'Another note.' });
+process.stdout.write(`memory: ${await noteCount(memory, '/notes')}\n`);
+process.stdout.write(`disk: ${await noteCount(diskFileSystem, '.')}\n`);
+```
+`/notes` is the folder in memory. `.` is the folder on the disk where node runs. The command `node note-count.ts` prints `memory: 2`, then the number of `.md` files in the folder where node runs.
+
 ## Use the file system of a browser page
 
 1. Have the page's bundler give a stand-in for each of node's built-ins that memfs reads as it loads, in the page and in its workers. memfs reads `node:buffer`, `node:events`, `node:path`, `node:stream` and `node:url`, and its docs leave them to the bundler. Vite gives a page an empty module for each, so a file system in memory, `FolderCalls` and `browserFileSystem` each fail to load without them. memfs's demos give the `buffer` package for buffer, `events` for events, `path-browserify` for path and `readable-stream` for stream. For url, give unenv's `unenv/node/url`. memfs reads only `URL` from url, and the `url` package that the demos name has no `URL`. In Vite, map each built-in's `node:` name and bare name to its stand-in in `resolve.alias`. Match the whole name, so a subpath such as `stream/web` stays as it is.
@@ -53,6 +82,130 @@ The command `node notes-status.ts` prints `a.md staged`, then `b.md not staged`.
 5. If `kept` is `memory`, tell the person that the files last only as long as the page, and why. If the code needs the sync form and there is none, `whyNoSync` says why.
 6. Read and write files through the `promises` of the result. Use its `sync` only where it is there. Give the same result to git and to the rest of the page's code.
 7. Call `stop` when the page is done with the files.
+
+Install the package, Vite and the stand-ins from npm, in a folder whose `package.json` has `"type": "module"`. unenv gives `node/url` in its version 2, which npm tags `rc`:
+```
+npm install @magicians/filesystem vite buffer events path-browserify readable-stream unenv@rc
+```
+The file `vite.config.ts` gives the stand-ins, builds the sync worker as a module, and serves the page cross-origin isolated:
+```
+import { defineConfig } from 'vite';
+
+const standIns = {
+  buffer: 'buffer',
+  events: 'events',
+  path: 'path-browserify',
+  stream: 'readable-stream',
+  url: 'unenv/node/url',
+};
+const isolated = {
+  'Cross-Origin-Opener-Policy': 'same-origin',
+  'Cross-Origin-Embedder-Policy': 'require-corp',
+};
+
+export default defineConfig({
+  resolve: {
+    alias: Object.entries(standIns).map(([name, standIn]) => ({
+      find: new RegExp(`^(node:)?${name}$`),
+      replacement: standIn,
+    })),
+  },
+  optimizeDeps: { include: ['@magicians/filesystem > @jsonjoy.com/fs-fsa-to-node'] },
+  worker: { format: 'es' },
+  server: { headers: isolated },
+  preview: { headers: isolated },
+});
+```
+Each alias matches a built-in's whole name, with `node:` or without it. `optimizeDeps.include` makes Vite's dev server turn `@jsonjoy.com/fs-fsa-to-node`, a CommonJS package that the sync worker reads, into a module. Without it, the sync worker fails to load in the dev server. `worker.format` builds each worker as a module.
+The page `index.html`, in that folder, makes the page's file system, writes a note, and reads it back in each form:
+```
+<!doctype html>
+<html lang="en">
+  <body>
+    <output></output>
+    <script type="module">
+      import { browserFileSystem } from '@magicians/filesystem/browser';
+      import syncWorker from '@magicians/filesystem/sync-worker?worker&url';
+
+      const fs = await browserFileSystem({ syncWorker });
+      const lines = [`The files are in: ${fs.kept}.`];
+      if (fs.why) {
+        lines.push(`They last only as long as the page: ${fs.why.message}`);
+      }
+      await fs.promises.writeFile('/note.md', 'A note in the browser.');
+      lines.push(await fs.promises.readFile('/note.md', 'utf8'));
+      if (fs.sync) {
+        lines.push(`The sync form reads: ${fs.sync.readFileSync('/note.md', 'utf8')}`);
+      } else {
+        lines.push(`No sync form: ${fs.whyNoSync?.message}`);
+      }
+      document.querySelector('output').textContent = lines.join(' ');
+      fs.stop();
+    </script>
+  </body>
+</html>
+```
+`?worker&url` makes Vite build `@magicians/filesystem/sync-worker` as a worker script, and gives the script's address. `/note.md` is the path of the note, from the top of the folder where the browser keeps the files. To serve the page, run this command in the folder:
+```
+npx vite
+```
+In a Chromium browser, the page at the address that Vite prints shows `The files are in: origin private file system.` Then it shows the note, and the note as the sync form reads it.
+
+## Use a folder that the person picked
+Make the page `folder.html` in the folder of "Use the file system of a browser page". When the person clicks its button and picks a folder, the page shows the names in that folder:
+```
+<!doctype html>
+<html lang="en">
+  <body>
+    <button>List a folder</button>
+    <output></output>
+    <script type="module">
+      import { FolderCalls } from '@magicians/filesystem/folder-calls';
+
+      async function listFolder() {
+        const folder = await window.showDirectoryPicker();
+        const names = await new FolderCalls(folder).readdir('/');
+        document.querySelector('output').textContent = names.join(', ');
+      }
+
+      document.querySelector('button').addEventListener('click', listFolder);
+    </script>
+  </body>
+</html>
+```
+`/` is the top of the picked folder. The page is at `/folder.html` on Vite's address. Only a browser that gives the File System Access API, such as Chromium, gives `showDirectoryPicker`.
+
+## Find the path of a picked file
+Make the page `path.html` in the folder of "Use the file system of a browser page". The person picks a folder with its first button. With its second button, they pick a file, and the page shows the file's path from the folder:
+```
+<!doctype html>
+<html lang="en">
+  <body>
+    <button id="folder">Pick a folder</button>
+    <button id="file">Show the path of a file</button>
+    <output></output>
+    <script type="module">
+      import { pathFrom } from '@magicians/filesystem/path-from';
+
+      let folder;
+
+      async function pickFolder() {
+        folder = await window.showDirectoryPicker();
+      }
+
+      async function showPath() {
+        const [file] = await window.showOpenFilePicker({ startIn: folder });
+        const path = await pathFrom(folder, file);
+        document.querySelector('output').textContent = path ?? 'The file is not in the folder.';
+      }
+
+      document.querySelector('#folder').addEventListener('click', pickFolder);
+      document.querySelector('#file').addEventListener('click', showPath);
+    </script>
+  </body>
+</html>
+```
+A browser opens a picker only right after a click, so each picker has a button of its own. `startIn` opens the file picker in the picked folder. The page is at `/path.html` on Vite's address. For a file `guide.md` in the folder `docs` of the picked folder, the page shows `/docs/guide.md`. For a file outside the picked folder, it shows `The file is not in the folder.`
 
 ## Develop @magicians/filesystem
 Run each check in the package folder. To lint the code, run this command:
