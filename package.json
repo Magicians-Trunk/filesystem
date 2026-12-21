@@ -1,6 +1,6 @@
 {
   "name": "@magicians/filesystem",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Magicians-Trunk/filesystem.git"
@@ -21,6 +21,10 @@
     "./memory": {
       "types": "./dist/memory/memory.d.ts",
       "default": "./dist/memory/memory.js"
+    },
+    "./node-modules": {
+      "types": "./dist/node-modules/node-modules.d.ts",
+      "default": "./dist/node-modules/node-modules.js"
     },
     "./folder-calls": {
       "types": "./dist/folder-calls/folder-calls.d.ts",
@@ -58,6 +62,10 @@
         "types": "./dist/memory/memory.d.ts",
         "default": "./dist/memory/memory.js"
       },
+      "./node-modules": {
+        "types": "./dist/node-modules/node-modules.d.ts",
+        "default": "./dist/node-modules/node-modules.js"
+      },
       "./folder-calls": {
         "types": "./dist/folder-calls/folder-calls.d.ts",
         "default": "./dist/folder-calls/folder-calls.js"
@@ -85,8 +93,10 @@
     "live:check": "vp test run --config vitest.live.config.ts"
   },
   "dependencies": {
-    "@jsonjoy.com/fs-fsa-to-node": "^4.80.1",
-    "memfs": "^4.80.1",
+    "@jsonjoy.com/fs-core": "4.80.1",
+    "@jsonjoy.com/fs-fsa-to-node": "4.80.1",
+    "@jsonjoy.com/fs-node": "4.80.1",
+    "memfs": "4.80.1",
     "pathe": "^2.0.3"
   },
   "devDependencies": {

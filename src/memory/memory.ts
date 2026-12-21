@@ -2,7 +2,8 @@
  * memfs's own file system in memory, in the layer's two forms, with its watch. In a browser that
  * gives no file system of its own, git and the app share one. Tests use it too.
  */
-import { memfs } from 'memfs';
+import { createFsFromVolume } from 'memfs';
+import { MemoryVolume } from './memory-volume.ts';
 import { NodeCalls } from './node-calls.ts';
 import { NodeSyncCalls } from './node-sync-calls.ts';
 import type { IFs, NestedDirectoryJSON } from 'memfs';
@@ -20,8 +21,9 @@ const watchOf =
     );
 
 /**
- * A memfs file system in the layer's two forms, with its watch, such as one that a test holds
- * already and gives in place of the disk.
+ * A memfs file system in the layer's two forms, with its watch. It answers as that file system
+ * does: one that `memoryNodeModules` makes answers as node, and one that memfs itself makes keeps
+ * memfs's own answers.
  */
 export const fileSystemOf = (fs: IFs): WholeFileSystem => ({
   promises: new NodeCalls(fs.promises),
@@ -31,7 +33,10 @@ export const fileSystemOf = (fs: IFs): WholeFileSystem => ({
 
 /**
  * A new file system in memory, with the files and folders that `tree` names, as memfs's `memfs`
- * takes them: text for a file, and `null` for an empty folder.
+ * takes them: text for a file, and `null` for an empty folder. It answers as node does.
  */
-export const memoryFileSystem = (tree?: NestedDirectoryJSON): WholeFileSystem =>
-  fileSystemOf(memfs(tree).fs);
+export function memoryFileSystem(tree: NestedDirectoryJSON = {}): WholeFileSystem {
+  const volume = new MemoryVolume();
+  volume.fromNestedJSON(tree, '/');
+  return fileSystemOf(createFsFromVolume(volume));
+}

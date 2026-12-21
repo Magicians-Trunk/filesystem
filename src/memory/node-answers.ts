@@ -4,7 +4,6 @@
  */
 import type { IFs } from 'memfs';
 import type { FileStats, FolderEntry, WriteOptions } from '../file-calls/file-calls.ts';
-import type { Kind } from '../file-calls/node-refusals.ts';
 
 /** The calls of a memfs file system, its in-memory one or one over a browser's folder. */
 export type VendorCalls = IFs['promises'];
@@ -41,9 +40,6 @@ export const statsOf = (stats: VendorStats): FileStats => ({
   isDirectory: () => stats.isDirectory(),
   isSymbolicLink: () => stats.isSymbolicLink(),
 });
-
-/** Whether stats are of a folder or of a file. */
-export const kindOf = (stats: VendorStats): Kind => (stats.isDirectory() ? 'folder' : 'file');
 
 /** Whether `readdir` gave an entry, which it does with `withFileTypes`, and not a name. */
 export const isEntry = (each: VendorName | VendorEntry): each is VendorEntry =>

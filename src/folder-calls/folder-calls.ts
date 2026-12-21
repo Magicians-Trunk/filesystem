@@ -190,15 +190,22 @@ export class FolderCalls implements FileCalls {
   lstat = async (path: string) => statsOfHandle(await handleAt(this.root, path, 'lstat'));
 
   /**
-   * Makes a folder, and refuses one already there unless `recursive` is on, as node does. The top
+   * Makes a folder, and refuses one already there unless `recursive` is on, as node does. With
+   * `recursive`, the first that it made comes back, and a file in the way refuses it. The top
    * folder is always there, and `FsaNodeFs` would ask the browser for a folder with no name.
    */
   mkdir = async (path: string, options?: { recursive?: boolean }) => {
     const top = placeOf(path) === '/';
-    if (options?.recursive !== true && (top || (await this.kindAt(path)) !== undefined)) {
+    const there = top ? 'folder' : await this.kindAt(path);
+    if (there === 'file' || (there === 'folder' && options?.recursive !== true)) {
       throw refused('EEXIST', 'mkdir', path);
     }
-    return top ? undefined : this.calls.mkdir(path, options);
+    if (there === 'folder') {
+      return undefined;
+    }
+    const first = options?.recursive === true ? await this.firstMissing(path) : undefined;
+    await this.calls.mkdir(path, options);
+    return first;
   };
 
   /** Renames a file, or moves a folder with all that it holds, as node does. */
@@ -211,7 +218,7 @@ export class FolderCalls implements FileCalls {
     if (source === target) {
       return;
     }
-    await (kind === 'folder' ? this.moveFolder(source, target) : this.calls.rename(from, to));
+    await (kind === 'folder' ? this.moveFolder(source, target) : this.renameFile(from, to));
   };
 
   /** A browser's folder holds no links. */
@@ -230,10 +237,15 @@ export class FolderCalls implements FileCalls {
     if (options?.recursive !== true && (await this.kindAt(path)) === 'folder') {
       throw refusedFolder(path);
     }
+    this.refuseTop('rm', path);
     const removing = this.calls.rm(path, { recursive: options?.recursive === true });
     await (options?.force === true ? removing.catch(noneIfMissing) : removing);
   };
-  rmdir = (path: string) => this.calls.rmdir(path);
+  /** Removes a folder with nothing in it, but never the top one. */
+  rmdir = async (path: string) => {
+    this.refuseTop('rmdir', path);
+    await this.calls.rmdir(path);
+  };
   unlink = (path: string) => this.calls.unlink(path);
   open = (path: string, flags: 'r' | 'w') => this.calls.open(path, flags);
   copyFile = (from: string, to: string, mode?: number) => this.calls.copyFile(from, to, mode);
@@ -241,9 +253,28 @@ export class FolderCalls implements FileCalls {
   /** A browser's folder keeps no modes, so this sets nothing. */
   chmod = (path: string, mode: number) => this.calls.chmod(path, mode);
 
+  /** Refuses to remove the top folder, which holds all that the person has there. */
+  private refuseTop(syscall: string, path: string) {
+    if (placeOf(path) === '/') {
+      throw refused('EBUSY', syscall, path);
+    }
+  }
+
   /** What is at a path, or nothing there. Any other refusal of the browser is thrown. */
   private kindAt = (path: string) =>
     this.stat(path).then((stats) => (stats.isDirectory() ? 'folder' : 'file'), noKind);
+
+  /** The first folder on the way to `path` that is not there, where `path` is not. */
+  private async firstMissing(path: string): Promise<string> {
+    const above = dirname(path);
+    return (await this.kindAt(above)) === undefined ? this.firstMissing(above) : path;
+  }
+
+  /** Renames a file, but never over a folder. */
+  private async renameFile(from: string, to: string) {
+    refuseRename(from, to, 'file', await this.kindAt(to), false);
+    await this.calls.rename(from, to);
+  }
 
   /**
    * Moves a folder as node renames one: never into itself, into a folder that is not there or is a
@@ -255,7 +286,7 @@ export class FolderCalls implements FileCalls {
    * refuses with `ENOTEMPTY`.
    */
   private async moveFolder(from: string, to: string) {
-    if (to.startsWith(`${from}/`)) {
+    if (from === '/' || to.startsWith(`${from}/`)) {
       throw refused('EINVAL', 'rename', from, to);
     }
     const above = await this.kindAt(dirname(to));

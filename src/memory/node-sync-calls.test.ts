@@ -1,10 +1,14 @@
-import { memfs } from 'memfs';
 import { describe, expect, it } from 'vite-plus/test';
+import { createFsFromVolume } from 'memfs';
+import { MemoryVolume } from './memory-volume.ts';
 import { NodeSyncCalls } from './node-sync-calls.ts';
 
 /** A disk in memory with a project's folder, a file and a link to the folder. */
 function made() {
-  const { fs } = memfs({ '/work/p/a.md': 'a', '/work/p/sub/b.md': 'b', '/work/empty': null });
+  const volume = new MemoryVolume();
+  const tree = { '/work/p/a.md': 'a', '/work/p/sub/b.md': 'b', '/work/empty': null };
+  volume.fromNestedJSON(tree, '/');
+  const fs = createFsFromVolume(volume);
   fs.symlinkSync('/work/p', '/work/link');
   return { fs, calls: new NodeSyncCalls(fs) };
 }
@@ -16,8 +20,8 @@ describe("memfs's sync calls as the layer's sync form", () => {
     const entries = calls.readdirSync('/work/p', { withFileTypes: true, recursive: true });
     expect(entries.map((entry) => [entry.parentPath, entry.name, entry.isDirectory()])).toEqual([
       ['/work/p', 'a.md', false],
-      ['/work/p/sub', 'b.md', false],
       ['/work/p', 'sub', true],
+      ['/work/p/sub', 'b.md', false],
     ]);
   });
 
