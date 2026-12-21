@@ -7,6 +7,8 @@ import { HostVolume, hostConstants } from './host-volume.ts';
 import type { MemoryHandle } from '../memory/memory-handle.ts';
 import type { IFs, NestedDirectoryJSON } from 'memfs';
 
+export type { MemoryHandle };
+
 /** The calls of `node:fs/promises` in memory. */
 export interface MemoryPromiseCalls extends Omit<IFs['promises'], 'open'> {
   /** Opens a file, with flags by name, by number, or `null` for `'r'`. */
@@ -20,7 +22,10 @@ export interface MemoryPromiseCalls extends Omit<IFs['promises'], 'open'> {
 /** A file system in memory, as node's two modules and with what a test sets on it. */
 export interface MemoryNodeModules {
   /** The calls of `node:fs`, which stand in for the module. A spread of it keeps each call. */
-  fs: IFs & { promises: MemoryPromiseCalls };
+  fs: IFs & {
+    /** The calls of `node:fs/promises`, the same as `promises` beside this. */
+    promises: MemoryPromiseCalls;
+  };
   /** The calls of `node:fs/promises`, which stand in for the module. They are `fs.promises` too. */
   promises: MemoryPromiseCalls;
   /**
@@ -39,6 +44,9 @@ export function memoryNodeModules(tree: NestedDirectoryJSON = {}): MemoryNodeMod
   const volume = new HostVolume();
   volume.fromNestedJSON(tree, '/');
   const promises = Object.assign({}, volume.promises, { constants: hostConstants });
+  // memfs keeps what its promise calls work with beside them, which node's module has not.
+  Reflect.deleteProperty(promises, 'fs');
+  Reflect.deleteProperty(promises, 'FileHandle');
   const fs = Object.assign(createFsFromVolume(volume), { constants: hostConstants, promises });
   return {
     fs,
