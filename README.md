@@ -1,7 +1,9 @@
 # @magicians/filesystem
+
 One file layer for the disk, memory and a browser's own file systems. Code reads and writes files through it with the calls of node's file system, by node's names and in node's forms. So the same code runs on the desktop, in a command line and in a browser. isomorphic-git takes the layer as its file system. GrimSpec reads and writes its files through it.
 
 ## Concepts
+
 This page uses these terms:
 
 * File layer - the calls of node's file system that the package gives in each place, with node's arguments, results and errors.
@@ -15,6 +17,7 @@ This page uses these terms:
 * Sync worker - the package's worker, which answers each call of the sync form in a browser while the page waits for it. The page and the worker share a block of memory, and each call and its answer cross it.
 
 ## What it holds
+
 Each part is an export of the package. The [reference](https://magicianstrunk.org/filesystem/reference/api) gives each export, from its TSDoc.
 
 * `@magicians/filesystem/file-calls` - the layer's types: `FileCalls`, the promise form, `FileSyncCalls`, the sync form, `Watch`, the watch, and `FileSystem`, which holds them. The promise form has each call that isomorphic-git makes, so isomorphic-git takes a `FileSystem` as its `fs`.
@@ -27,11 +30,15 @@ Each part is an export of the package. The [reference](https://magicianstrunk.or
 * `@magicians/filesystem/path-from` - `pathFrom`, the path of a handle from a folder that holds it, a browser's or one that memfs makes, such as `/docs/guide` for a folder two levels down, or `/` for the folder itself. Where the folder doesn't hold the handle, it gives nothing.
 
 ## Use git on a file system in memory
+
 Install the package and isomorphic-git from npm, in a folder whose `package.json` has `"type": "module"`:
+
 ```
 npm install @magicians/filesystem isomorphic-git
 ```
+
 The file `notes-status.ts`, in that folder, makes two notes in memory. Then it stages one of them, and prints the status of each:
+
 ```
 import { add, init, statusMatrix } from 'isomorphic-git';
 import { memoryFileSystem } from '@magicians/filesystem/memory';
@@ -43,14 +50,19 @@ for (const [filepath, , , stage] of await statusMatrix({ fs, dir: '/notes' })) {
   process.stdout.write(`${filepath} ${stage === 2 ? 'staged' : 'not staged'}\n`);
 }
 ```
+
 The command `node notes-status.ts` prints `a.md staged`, then `b.md not staged`. Code on the desktop gives `diskFileSystem` in place of `fs`, and changes files on the disk.
 
 ## Test code that calls `node:fs`
+
 A test puts a file system in memory in the place of `node:fs` and `node:fs/promises`, and the code under test calls node's modules as before. Install the package and Vitest from npm, in a folder whose `package.json` has `"type": "module"`:
+
 ```
 npm install @magicians/filesystem vitest
 ```
+
 The file `save-note.ts`, in that folder, saves a note through a second file, as an app does:
+
 ```
 import { rename, writeFile } from 'node:fs/promises';
 
@@ -59,7 +71,9 @@ export async function saveNote(path: string, text: string) {
   await rename(`${path}.tmp`, path);
 }
 ```
+
 The file `save-note.test.ts` tests it on a file system in memory:
+
 ```
 import { expect, test, vi } from 'vitest';
 import { saveNote } from './save-note.ts';
@@ -76,7 +90,9 @@ test('saves a note in the place of the one before it', async () => {
   expect(disk.fs.readdirSync('/notes')).toEqual(['a.md']);
 });
 ```
+
 The command `npx vitest run` runs the test. It writes nothing on the disk.
+
 macOS and Linux answer a few calls in different ways. A file system in memory gives one answer on every computer, so a test has one result:
 
 * `unlink` of a folder - refuses with `EISDIR`, as on Linux. macOS gives `EPERM`.
@@ -86,7 +102,9 @@ macOS and Linux answer a few calls in different ways. A file system in memory gi
 * The mode of a link - `0o120777`, as on Linux. macOS gives `0o120755`.
 
 ## Read and write a file on the disk
+
 Install the package as "Use git on a file system in memory" says. The file `note-on-disk.ts`, in that folder, writes a note on the disk, and prints what it reads back:
+
 ```
 import { diskFileSystem } from '@magicians/filesystem/disk';
 
@@ -94,10 +112,13 @@ const { promises } = diskFileSystem;
 await promises.writeFile('note.md', 'A note on the disk.');
 process.stdout.write(`${await promises.readFile('note.md', 'utf8')}\n`);
 ```
+
 `note.md` is the path of the note, from the folder where node runs. The command `node note-on-disk.ts` writes `note.md`, and prints `A note on the disk.`
 
 ## Write code that runs on each file system
+
 A function that takes a `FileSystem` runs on the disk, in memory and in a browser page. The file `note-count.ts` counts the notes in a folder in memory, and in a folder on the disk:
+
 ```
 import { diskFileSystem } from '@magicians/filesystem/disk';
 import { memoryFileSystem } from '@magicians/filesystem/memory';
@@ -112,6 +133,7 @@ const memory = memoryFileSystem({ '/notes/a.md': 'A note.', '/notes/b.md': 'Anot
 process.stdout.write(`memory: ${await noteCount(memory, '/notes')}\n`);
 process.stdout.write(`disk: ${await noteCount(diskFileSystem, '.')}\n`);
 ```
+
 `/notes` is the folder in memory. `.` is the folder on the disk where node runs. The command `node note-count.ts` prints `memory: 2`, then the number of `.md` files in the folder where node runs.
 
 ## Use the file system of a browser page
@@ -125,10 +147,13 @@ process.stdout.write(`disk: ${await noteCount(diskFileSystem, '.')}\n`);
 7. Call `stop` when the page is done with the files.
 
 Install the package, Vite and the stand-ins from npm, in a folder whose `package.json` has `"type": "module"`. unenv gives `node/url` in its version 2, which npm tags `rc`:
+
 ```
 npm install @magicians/filesystem vite buffer events path-browserify readable-stream unenv@rc
 ```
+
 The file `vite.config.ts` gives the stand-ins, builds the sync worker as a module, and serves the page cross-origin isolated:
+
 ```
 import { defineConfig } from 'vite';
 
@@ -157,8 +182,11 @@ export default defineConfig({
   preview: { headers: isolated },
 });
 ```
+
 Each alias matches a built-in's whole name, with `node:` or without it. `optimizeDeps.include` makes Vite's dev server turn `@jsonjoy.com/fs-fsa-to-node`, a CommonJS package that the sync worker reads, into a module. Without it, the sync worker fails to load in the dev server. `worker.format` builds each worker as a module.
+
 The page `index.html`, in that folder, makes the page's file system, writes a note, and reads it back in each form:
+
 ```
 <!doctype html>
 <html lang="en">
@@ -186,14 +214,19 @@ The page `index.html`, in that folder, makes the page's file system, writes a no
   </body>
 </html>
 ```
+
 `?worker&url` makes Vite build `@magicians/filesystem/sync-worker` as a worker script, and gives the script's address. `/note.md` is the path of the note, from the top of the folder where the browser keeps the files. To serve the page, run this command in the folder:
+
 ```
 npx vite
 ```
+
 In a Chromium browser, the page at the address that Vite prints shows `The files are in: origin private file system.` Then it shows the note, and the note as the sync form reads it.
 
 ## Use a folder that the person picked
+
 Make the page `folder.html` in the folder of "Use the file system of a browser page". When the person clicks its button and picks a folder, the page shows the names in that folder:
+
 ```
 <!doctype html>
 <html lang="en">
@@ -214,10 +247,13 @@ Make the page `folder.html` in the folder of "Use the file system of a browser p
   </body>
 </html>
 ```
+
 `/` is the top of the picked folder. The page is at `/folder.html` on Vite's address. Only a browser that gives the File System Access API, such as Chromium, gives `showDirectoryPicker`.
 
 ## Find the path of a picked file
+
 Make the page `path.html` in the folder of "Use the file system of a browser page". The person picks a folder with its first button. With its second button, they pick a file, and the page shows the file's path from the folder:
+
 ```
 <!doctype html>
 <html lang="en">
@@ -246,30 +282,43 @@ Make the page `path.html` in the folder of "Use the file system of a browser pag
   </body>
 </html>
 ```
+
 A browser opens a picker only right after a click, so each picker has a button of its own. `startIn` opens the file picker in the picked folder. The page is at `/path.html` on Vite's address. For a file `guide.md` in the folder `docs` of the picked folder, the page shows `/docs/guide.md`. For a file outside the picked folder, it shows `The file is not in the folder.`
 
 ## Develop @magicians/filesystem
+
 Run each check in the package folder. To lint the code, run this command:
+
 ```
 vp run lint
 ```
+
 To check the types, run this command. It also checks the layer against isomorphic-git's file system and node's own calls.
+
 ```
 vp run typecheck
 ```
+
 To run the tests, run this command. The tests hold their files in memory, and need 100% coverage.
+
 ```
 vp run test
 ```
+
 To run the live check of the sync worker, run this command. It runs the worker in a thread of its own, on this computer's node. CI runs no live check.
+
 ```
 vp run live:check
 ```
+
 To build the package, run this command. The build writes the JavaScript and the types of each export into `dist`, which the npm package holds.
+
 ```
 vp run build
 ```
+
 To make the reference in the package, run `vp run docs:reference`. It writes the reference from the TSDoc of each export into `docs/reference/api`.
 
 ## License
+
 Apache-2.0.
