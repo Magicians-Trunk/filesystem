@@ -16,7 +16,7 @@ import {
   Superblock,
 } from '@jsonjoy.com/fs-core';
 import { ACCESS, ChangeClock, MemoryFile, MemoryLink, MemoryNode, OWNER } from './memory-inodes.ts';
-import type { IProcess, Link } from '@jsonjoy.com/fs-core';
+import type { IProcess, Link, Node } from '@jsonjoy.com/fs-core';
 import type { CaseRule } from './memory-inodes.ts';
 
 /** The part of a mode that the usual mask takes from a mode asked for. */
@@ -100,6 +100,7 @@ export class MemoryCore extends VendorCore {
     // memfs makes its top folder before this class has its clock, so this makes it again. It
     // assigns the call that makes a node here for the same reason.
     this.createNode = (mode) => this.nodeOf(mode);
+    this.deleteNode(this.root.getNode());
     this.root = new MemoryLink(this, undefined, '', this.caseRule);
     this.root.setNode(this.createNode(TOP_MODE));
   }
@@ -162,27 +163,31 @@ export class MemoryCore extends VendorCore {
   /** Removes an empty folder, in a folder that is writable. */
   override readonly rmdir = (path: string, recursive = false) => {
     const link = this.getLinkAsDirOrThrow(path, 'rmdir');
+    this.refuseTop(link, 'rmdir', path);
     if (recursive) {
       this.removeWhole(path);
       return;
     }
     refuseShut(link.parent, 'rmdir', path);
     this.removeFolder(path);
+    this.deleteNode(link.getNode());
   };
 
   /** Removes what is at a path: a link itself, and not where it leads. */
   override readonly rm = (path: string, force = false, recursive = false) => {
+    let link: Link;
     try {
-      this.getLinkOrThrow(path, 'lstat');
+      link = this.getLinkOrThrow(path, 'lstat');
     } catch (error) {
       if (force && codeOf(error) === 'ENOENT') {
         return;
       }
       throw error;
     }
-    if (!recursive && this.getLinkOrThrow(path).getNode().isDirectory()) {
+    if (!recursive && link.getNode().isDirectory()) {
       throw createEisdirError('rm', path);
     }
+    this.refuseTop(link, 'rm', path);
     this.removeWhole(path);
   };
 
@@ -237,7 +242,14 @@ export class MemoryCore extends VendorCore {
     this.emit(event);
   };
 
-  /** Makes a folder and those on the way, and gives the first that it made. */
+  /** Lets a node go once its last name went. A file that is open keeps its own hold of the node. */
+  override deleteNode(node: Node) {
+    super.deleteNode(node);
+    // memfs keeps each number to give it again, and here no node gets the number of another.
+    this.releasedInos.pop();
+  }
+
+  /** Makes a folder and those on the way, and gives the first that it made, as the call named it. */
   override readonly mkdirp = (path: string, mode: number) => {
     const steps = filenameToSteps(path, '/');
     const missing = steps
@@ -250,7 +262,10 @@ export class MemoryCore extends VendorCore {
       }
       asking(() => this.mkdir(at, mode), 'mkdir', path);
     }
-    return missing[0];
+    const pieces = path.split('/');
+    return pieces
+      .map((_piece, index) => pieces.slice(0, index + 1).join('/'))
+      .find((named) => pathOf(filenameToSteps(named, '/')) === missing[0]);
   };
 
   /** Whether a folder is at a path on the way of a `mkdir`, or nothing. A file refuses the call. */
@@ -265,6 +280,13 @@ export class MemoryCore extends VendorCore {
     return found.ok;
   }
 
+  /** Refuses to remove the top folder, before anything in it goes. */
+  private refuseTop(link: Link, syscall: string, path: string) {
+    if (link === this.root) {
+      throw createError('EBUSY', syscall, path);
+    }
+  }
+
   /** Takes what a rename goes over away, or refuses the rename. */
   private replace(moved: Link, there: Link, from: string, to: string) {
     const refusal = refusalOver(moved, there);
@@ -272,7 +294,11 @@ export class MemoryCore extends VendorCore {
       throw createError(refusal, 'rename', from, to);
     }
     this.deleteLink(there);
-    there.getNode().nlink -= 1;
+    const node = there.getNode();
+    node.nlink -= 1;
+    if (node.isDirectory() || node.nlink === 0) {
+      this.deleteNode(node);
+    }
   }
 
   /** Removes a file, or a folder and all in it, one name after another as node does. */

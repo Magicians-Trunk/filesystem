@@ -52,6 +52,28 @@ describe('a rename in memory', () => {
     expect(() => files.sync.renameSync('/none', '/none')).toThrow(refusal('ENOENT'));
   });
 
+  it('moves the time of change of what it moves', () => {
+    const { sync } = made();
+    const { ctimeMs, mtimeMs } = sync.statSync('/g');
+    sync.renameSync('/g', '/h');
+    expect(sync.statSync('/h').ctimeMs).toBeGreaterThan(ctimeMs);
+    expect(sync.statSync('/h').mtimeMs).toBe(mtimeMs);
+  });
+
+  it('is heard by a watch as a rename of the old name and of the new', () => {
+    const files = made();
+    const heard: [string, string | null][] = [];
+    const watcher = files.watch('/', { recursive: true }, (event, file) =>
+      heard.push([event, file]),
+    );
+    files.sync.renameSync('/g', '/d/h');
+    watcher.close();
+    expect(heard).toEqual([
+      ['rename', 'g'],
+      ['rename', 'd/h'],
+    ]);
+  });
+
   it('moves a link, and not what it leads to', () => {
     const { sync } = made();
     sync.renameSync('/to-g', '/moved');
@@ -105,6 +127,17 @@ describe('a folder in memory that is not writable', () => {
       refusal('EACCES', { message: "EACCES: permission denied, unlink '/d/f'" }),
     );
     expect(kept()).toEqual(before);
+  });
+
+  it.each([0o600, 0o200])('refuses a change of its names with the mode %o too', (mode) => {
+    const files = made();
+    const before = namesOf(files);
+    files.sync.chmodSync('/d', mode);
+    expect(() => files.sync.unlinkSync('/d/f')).toThrow(refusal('EACCES'));
+    expect(() => files.sync.renameSync('/d/f', '/out')).toThrow(refusal('EACCES'));
+    expect(() => files.sync.renameSync('/g', '/d/in')).toThrow(refusal('EACCES'));
+    files.sync.chmodSync('/d', 0o755);
+    expect(namesOf(files)).toEqual(before);
   });
 
   it('counts only the bits of the owner for the owner', () => {
@@ -180,7 +213,39 @@ describe('a removal in memory', () => {
   });
 });
 
+describe('the top folder in memory', () => {
+  it.each(['/', '/.', '//', '/d/..'])(
+    'refuses to go, by the path %s, and keeps its files',
+    async (top) => {
+      const files = made();
+      const before = namesOf(files);
+      const recursive = { recursive: true, force: true };
+      await expect(files.promises.rm(top, recursive)).rejects.toEqual(refusal('EBUSY'));
+      expect(() => files.sync.rmSync(top, recursive)).toThrow(refusal('EBUSY', { path: top }));
+      expect(() => files.sync.rmdirSync(top)).toThrow(refusal('EBUSY'));
+      await expect(files.promises.rmdir(top)).rejects.toEqual(refusal('EBUSY'));
+      expect(namesOf(files)).toEqual(before);
+    },
+  );
+
+  it('stays when a link to it goes', () => {
+    const files = memoryFileSystem({ '/d/f': 'abc' });
+    files.sync.symlinkSync('/', '/d/top');
+    files.sync.rmSync('/d/top', { recursive: true });
+    expect(namesOf(files)).toEqual(['/d', '/d/f']);
+  });
+});
+
 describe('a mkdir in memory', () => {
+  it.each([
+    ['a/b/c', 'a'],
+    ['./a/b', './a'],
+    ['d/new/deeper/', 'd/new'],
+    ['/d/new/deeper', '/d/new'],
+  ])('gives the first folder of %s as the call named it', (path, first) => {
+    expect(made().sync.mkdirSync(path, { recursive: true })).toBe(first);
+  });
+
   it('gives the first folder that a recursive one makes, through a link too', () => {
     const { sync } = made();
     expect(sync.mkdirSync('/to-d/new/deeper', { recursive: true })).toBe('/to-d/new');
@@ -223,6 +288,17 @@ describe('what stat and readdir give in memory', () => {
     });
     expect(times).toEqual([...new Set(times)].toSorted((a, b) => a - b));
     expect(sync.statSync('/g').mtimeMs).toBe(written);
+  });
+
+  it('keeps a backslash in a name, which is no sign between folders', async () => {
+    const { promises, sync } = memoryFileSystem({ '/d': null });
+    sync.mkdirSync('/d/x\\y');
+    sync.writeFileSync('/d/x\\y/f', '');
+    sync.writeFileSync('/d/p\\q', '');
+    const asked = { withFileTypes: true, recursive: true } as const;
+    const listed = ['/:d', '/d:p\\q', '/d:x\\y', '/d/x\\y:f'];
+    expect(paths(sync.readdirSync('/', asked))).toEqual(listed);
+    expect(paths(await promises.readdir('/', asked))).toEqual(listed);
   });
 
   it('lists in the order of node: by levels at once, and the last folder first by promise', async () => {

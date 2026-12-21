@@ -9,7 +9,6 @@ import {
   pathToFilename,
   Volume,
 } from '@jsonjoy.com/fs-node';
-import { join, relative } from 'pathe';
 import { MemoryCore } from './memory-core.ts';
 import { MemoryHandle } from './memory-handle.ts';
 import { NS_IN_MS } from './memory-inodes.ts';
@@ -49,8 +48,11 @@ function toTheNanosecond(stats: Stats, node: Node) {
 /** The order of node's sync form, and of its callback form: each level before the next. */
 const LEVEL_BY_LEVEL: Walk = { lastFirst: false, followsLinks: true };
 
+/** The start of each path in a folder. A backslash is part of a name, so nothing reads it as `/`. */
+const insideOf = (folder: string) => (folder.endsWith('/') ? folder : `${folder}/`);
+
 /** The path of an entry, as the call named its folder. */
-const pathOfEntry = (entry: Dirent) => join(entry.parentPath, entry.name.toString());
+const pathOfEntry = (entry: Dirent) => `${insideOf(entry.parentPath)}${entry.name.toString()}`;
 
 /** Makes a sync call of the volume give stats with their exact time of change. */
 function exactAtOnce<Name extends 'statSync' | 'lstatSync' | 'fstatSync'>(
@@ -91,17 +93,17 @@ function exactLater<Name extends 'stat' | 'lstat' | 'fstat'>(
 
 /** memfs's promise calls, with node's handle of an open file and the order of its `readdir`. */
 class MemoryPromises extends FsPromises {
-  private readonly volume: MemoryVolume;
+  readonly #volume: MemoryVolume;
 
   constructor(volume: MemoryVolume) {
     // memfs makes a handle from the volume and a descriptor, and types them as unknown.
     super(volume, Object(MemoryHandle));
-    this.volume = volume;
+    this.#volume = volume;
   }
 
   /** Node goes into a linked folder for the names alone, and not for the entries. */
   override readonly readdir = async (path: PathLike, options?: ReaddirOptions): Promise<Listed> =>
-    this.volume.listed(path, options, {
+    this.#volume.listed(path, options, {
       lastFirst: true,
       followsLinks: typeof options !== 'object' || options.withFileTypes !== true,
     });
@@ -158,7 +160,7 @@ export class MemoryVolume extends Volume {
     }
     return asked.withFileTypes === true
       ? found
-      : found.map((each) => relative(top, pathOfEntry(each)));
+      : found.map((each) => pathOfEntry(each).slice(insideOf(top).length));
   }
 
   /** The entries of one folder, each with the folder as the call named it. */
