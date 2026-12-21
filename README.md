@@ -19,7 +19,8 @@ Each part is an export of the package. The [reference](https://magicianstrunk.or
 
 * `@magicians/filesystem/file-calls` - the layer's types: `FileCalls`, the promise form, `FileSyncCalls`, the sync form, `Watch`, the watch, and `FileSystem`, which holds them. The promise form has each call that isomorphic-git makes, so isomorphic-git takes a `FileSystem` as its `fs`.
 * `@magicians/filesystem/disk` - the disk, for the desktop and for a command line: `disk`, node's own promise calls, `diskSync`, its sync calls, and `diskWatch`, node's watch. `diskFileSystem` holds all three.
-* `@magicians/filesystem/memory` - `memoryFileSystem`, a new file system in memory with the files and folders that it is given, in both forms, with memfs's watch. memfs holds it. `fileSystemOf` gives a memfs file system that the code holds already in the same forms, such as one that a test gives in place of the disk. Tests use it, and so does scriv-tools' `memoryFiles`, which holds a project in memory.
+* `@magicians/filesystem/memory` - `memoryFileSystem`, a new file system in memory with the files and folders that it is given, in both forms, with memfs's watch. memfs holds it. Where memfs answers a call in another way than node, the package corrects memfs's core, so each form answers as node does. Each file has the same owner and the usual mask, 022, in a browser page too. `fileSystemOf` gives a memfs file system that the code holds already in the same forms. One that `memoryNodeModules` makes answers as node does. One that memfs itself makes answers as memfs does, with its faults. Tests use this export, and so does scriv-tools' `memoryFiles`, which holds a project in memory.
+* `@magicians/filesystem/node-modules` - `memoryNodeModules`, a new file system in memory in the place of node's own modules, for a test of code that calls `node:fs` or `node:fs/promises` itself. `fs` and `promises` stand in for the two modules, and hold the calls that memfs has, such as `link`, `mkdtemp` and `cp`. The shared forms leave those out, since a browser's folder can't give each of them. `ignoreCase(true)` makes names that differ only in case name one file, as on the disk of most Macs, and `ignoreCase(false)` keeps them apart again. A rename that changes only the case then gives the file its new name. Flags given as a number take the numbers of this computer's `node:fs`, which `fs.constants` holds. This export needs node.
 * `@magicians/filesystem/browser` - `browserFileSystem`, the file system of a browser page. It is the picked folder, or else the origin private file system, each a `FolderCalls`. Where the browser gives neither, it is a file system in memory, which nothing outlasts the page in. Its result says where it keeps the files in `kept`: `picked folder`, `origin private file system` or `memory`. For memory, `why` holds the browser's error. It has its sync form only on a page that is cross-origin isolated, names its sync worker, and whose worker starts. Otherwise, it has its promise form alone, and `whyNoSync` says why. Its `stop` ends the sync worker. Each call makes a new file system, so a page makes one, and gives that one to git and to the rest of its code.
 * `@magicians/filesystem/folder-calls` - `FolderCalls`, a browser's folder in the promise form, through memfs's `FsaNodeFs`. It takes the browser's own handle of a folder, such as one that the person picked, or one that memfs makes in memory. Where `FsaNodeFs` answers a call in another way than node, it answers as node does. A file's stats give its real size and time of last write, so git sees a change that keeps the size. A `mkdir` of a folder that is there refuses with `EEXIST`. A rename moves a folder, never into itself, and does nothing where both paths name one place. A rename into a folder that is not there refuses with `ENOENT`, and makes nothing. Where a move fails while it copies, it removes what it copied and leaves the folder as it was. Where it fails while it removes the folder, the copy is whole and the folder keeps what the removal had not reached, so a retry refuses with `ENOTEMPTY`. An `rm` of a folder without `recursive` refuses with `ERR_FS_EISDIR`. A folder holds no links, so `readlink` refuses with `EINVAL`, and `symlink` with `ENOSYS`. `ENOENT` means only that nothing is there. Any other refusal of the browser's, such as a permission that lapsed, is thrown with the browser's own error as its cause. A browser's folder keeps no modes, so `chmod` sets nothing there. The stats give each file the mode `0o100644` and each folder `0o40755`, so git sees no change of mode.
 * `@magicians/filesystem/sync-worker` - the script of the sync worker. A page builds it as a module worker, and gives its address to `browserFileSystem`, which starts it as one. The page waits up to 10 seconds for the worker to start. While the worker answers a call, it shows the page each step of its work, so a long call such as a move of a large folder goes on. A call whose worker shows no step for 10 seconds refuses with `ETIMEDOUT`, and a call made while the worker is still on one before it refuses with `EBUSY`. A refusal gives each field that the promise form's does, such as `name`, `errno` and `info`. A file larger than 64 MiB does not cross the shared memory, and refuses with `EFBIG`. After `stop`, each call refuses with `EPIPE`. Where the worker fails outside a call, each call refuses with `EPIPE`, with the failure as its cause.
@@ -43,6 +44,46 @@ for (const [filepath, , , stage] of await statusMatrix({ fs, dir: '/notes' })) {
 }
 ```
 The command `node notes-status.ts` prints `a.md staged`, then `b.md not staged`. Code on the desktop gives `diskFileSystem` in place of `fs`, and changes files on the disk.
+
+## Test code that calls node's modules
+A test puts a file system in memory in the place of `node:fs` and `node:fs/promises`, and the code under test calls node's modules as before. Install the package and Vitest from npm, in a folder whose `package.json` has `"type": "module"`:
+```
+npm install @magicians/filesystem vitest
+```
+The file `save-note.ts`, in that folder, saves a note through a second file, as an app does:
+```
+import { rename, writeFile } from 'node:fs/promises';
+
+export async function saveNote(path: string, text: string) {
+  await writeFile(`${path}.tmp`, text);
+  await rename(`${path}.tmp`, path);
+}
+```
+The file `save-note.test.ts` tests it on a file system in memory:
+```
+import { expect, test, vi } from 'vitest';
+import { saveNote } from './save-note.ts';
+
+const disk = await vi.hoisted(async () => {
+  const { memoryNodeModules } = await import('@magicians/filesystem/node-modules');
+  return memoryNodeModules({ '/notes/a.md': 'A note.' });
+});
+vi.mock('node:fs/promises', () => ({ ...disk.promises, default: disk.promises }));
+
+test('saves a note in the place of the one before it', async () => {
+  await saveNote('/notes/a.md', 'Another note.');
+  expect(disk.fs.readFileSync('/notes/a.md', 'utf8')).toBe('Another note.');
+  expect(disk.fs.readdirSync('/notes')).toEqual(['a.md']);
+});
+```
+The command `npx vitest run` runs the test. It writes nothing on the disk.
+macOS and Linux answer a few calls in different ways. A file system in memory gives one answer on every computer, so a test has one result:
+
+* `unlink` of a folder - refuses with `EISDIR`, as on Linux. macOS gives `EPERM`.
+* `link` of a link - gives a second name to the file that the link leads to, as on macOS. Linux gives one to the link itself.
+* `copyFile` of a folder - refuses with `EISDIR`, as on Linux. macOS gives `ENOTSUP`.
+* `rename` of a folder onto a file in it - refuses with `EINVAL`, as on Linux. macOS gives `ENOTDIR`.
+* The mode of a link - `0o120777`, as on Linux. macOS gives `0o120755`.
 
 ## Read and write a file on the disk
 Install the package as "Use git on a file system in memory" says. The file `note-on-disk.ts`, in that folder, writes a note on the disk, and prints what it reads back:
