@@ -70,6 +70,14 @@ describe('a hard link in memory', () => {
     expect(fs.statSync('/a').nlink).toBe(1);
   });
 
+  it.each([0o600, 0o200])('refuses a new name in a folder with the mode %o', (mode) => {
+    const { fs } = memoryNodeModules({ '/a': 'one', '/d': null });
+    fs.chmodSync('/d', mode);
+    expect(() => fs.linkSync('/a', '/d/b')).toThrow(refusal('EACCES'));
+    fs.chmodSync('/d', 0o755);
+    expect(fs.readdirSync('/d')).toEqual([]);
+  });
+
   it('moves the time of change of a file that loses one of its names', () => {
     const { fs } = memoryNodeModules({ '/a': 'one', '/new': 'two', '/d': null, '/e': null });
     const goes = {
