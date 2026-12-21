@@ -22,7 +22,7 @@ const watchOf =
 
 /**
  * A memfs file system in the layer's two forms, with its watch. It answers as that file system
- * does: one that `memoryNodeModules` makes answers as node, and one that memfs itself makes keeps
+ * does: one that `memoryNodeFs` makes answers as node, and one that memfs itself makes keeps
  * memfs's own answers.
  */
 export const fileSystemOf = (fs: IFs): WholeFileSystem => ({

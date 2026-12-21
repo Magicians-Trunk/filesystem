@@ -40,16 +40,16 @@ importers:
   .:
     dependencies:
       '@jsonjoy.com/fs-core':
-        specifier: 4.80.1
+        specifier: '=4.80.1'
         version: 4.80.1(tslib@2.8.1)
       '@jsonjoy.com/fs-fsa-to-node':
-        specifier: 4.80.1
+        specifier: '=4.80.1'
         version: 4.80.1(tslib@2.8.1)
       '@jsonjoy.com/fs-node':
-        specifier: 4.80.1
+        specifier: '=4.80.1'
         version: 4.80.1(tslib@2.8.1)
       memfs:
-        specifier: 4.80.1
+        specifier: '=4.80.1'
         version: 4.80.1
       pathe:
         specifier: ^2.0.3

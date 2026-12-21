@@ -2,7 +2,7 @@ import { constants } from 'node:fs';
 import { Readable } from 'node:stream';
 import { finished, pipeline } from 'node:stream/promises';
 import { describe, expect, it } from 'vite-plus/test';
-import { memoryNodeModules } from './node-modules.ts';
+import { memoryNodeFs } from './memory-node-fs.ts';
 
 const refusal = (code: string, more: object = {}) => expect.objectContaining({ code, ...more });
 
@@ -16,9 +16,9 @@ type ReadableFile = {
   read: (...asked: [Uint8Array, number, number, number | null]) => Promise<{ bytesRead: number }>;
 };
 
-describe('an open file of the modules in memory', () => {
+describe('an open file of node:fs in memory', () => {
   it('reads whole, writes at its place, and gives what a handle of node gives', async () => {
-    const { fs, promises } = memoryNodeModules({ '/f': 'three' });
+    const { fs, promises } = memoryNodeFs({ '/f': 'three' });
     const file = await promises.open('/f', 'r+');
     await file.writeFile('TH');
     expect(await file.readFile('utf8')).toBe('ree');
@@ -37,7 +37,7 @@ describe('an open file of the modules in memory', () => {
   });
 
   it('writes a stream to its file, and closes it at the end unless autoClose is false', async () => {
-    const { fs, promises } = memoryNodeModules();
+    const { fs, promises } = memoryNodeFs();
     const ended = await promises.open('/f', 'w');
     await pipeline(
       Readable.from([Buffer.from('one '), Buffer.from('two')]),
@@ -52,7 +52,7 @@ describe('an open file of the modules in memory', () => {
   });
 
   it('gives the error of a stream that fails, and closes the file', async () => {
-    const { fs, promises } = memoryNodeModules({ '/f': 'kept' });
+    const { fs, promises } = memoryNodeFs({ '/f': 'kept' });
     const file = await promises.open('/f', 'r');
     await expect(
       pipeline(Readable.from([Buffer.from('lost')]), file.createWriteStream()),
@@ -62,7 +62,7 @@ describe('an open file of the modules in memory', () => {
   });
 
   it('gives the error of a write that fails after others that wait with it', async () => {
-    const { fs, promises } = memoryNodeModules();
+    const { fs, promises } = memoryNodeFs();
     const file = await promises.open('/f', 'w');
     const stream = file.createWriteStream();
     const failed = finished(stream);
@@ -74,7 +74,7 @@ describe('an open file of the modules in memory', () => {
   });
 
   it('gives the error of a close that fails at the end of a stream', async () => {
-    const { fs, promises } = memoryNodeModules();
+    const { fs, promises } = memoryNodeFs();
     const file = await promises.open('/f', 'w');
     const stream = file.createWriteStream();
     const failed = finished(stream);
@@ -84,7 +84,7 @@ describe('an open file of the modules in memory', () => {
   });
 
   it('stays on its file when the file moves, and when its last name goes', async () => {
-    const { fs, promises } = memoryNodeModules();
+    const { fs, promises } = memoryNodeFs();
     const file = await promises.open('/f', 'w+');
     await file.writeFile('a');
     fs.renameSync('/f', '/g');
@@ -96,7 +96,7 @@ describe('an open file of the modules in memory', () => {
   });
 
   it('keeps to its flags by its number too', () => {
-    const { fs } = memoryNodeModules({ '/f': 'one' });
+    const { fs } = memoryNodeFs({ '/f': 'one' });
     const read = fs.openSync('/f', 'r');
     expect(() => fs.writeFileSync(read, 'two')).toThrow(refusal('EBADF'));
     expect(() => fs.ftruncateSync(read)).toThrow(refusal('EINVAL'));
@@ -124,7 +124,7 @@ describe('the flags of an open in memory', () => {
   } = constants;
 
   it('takes the numbers of this computer, which its constants hold', async () => {
-    const { fs, promises } = memoryNodeModules();
+    const { fs, promises } = memoryNodeFs();
     expect([fs.constants, promises.constants]).toEqual([constants, constants]);
     const made = await promises.open('/f', O_CREAT | O_EXCL | O_WRONLY, 0o600);
     await made.writeFile('one');
@@ -142,7 +142,7 @@ describe('the flags of an open in memory', () => {
   });
 
   it('empties a file that is opened to read, but no folder and none that is not writable', () => {
-    const { fs } = memoryNodeModules({ '/f': 'one', '/kept': 'one' });
+    const { fs } = memoryNodeFs({ '/f': 'one', '/kept': 'one' });
     fs.openSync('/f', O_RDONLY | O_TRUNC);
     expect(fs.readFileSync('/f', 'utf8')).toBe('');
     expect(() => fs.openSync('/', O_RDONLY | O_TRUNC)).toThrow(refusal('EISDIR'));
@@ -152,7 +152,7 @@ describe('the flags of an open in memory', () => {
   });
 
   it('takes null as the default of each call', async () => {
-    const { fs, promises } = memoryNodeModules({ '/f': 'one' });
+    const { fs, promises } = memoryNodeFs({ '/f': 'one' });
     // memfs types no null for a flag, which node takes.
     const flag = Object(null).none ?? null;
     const file = await promises.open('/f', null);

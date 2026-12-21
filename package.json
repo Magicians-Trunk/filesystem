@@ -22,9 +22,9 @@
       "types": "./dist/memory/memory.d.ts",
       "default": "./dist/memory/memory.js"
     },
-    "./node-modules": {
-      "types": "./dist/node-modules/node-modules.d.ts",
-      "default": "./dist/node-modules/node-modules.js"
+    "./memory-node-fs": {
+      "types": "./dist/memory-node-fs/memory-node-fs.d.ts",
+      "default": "./dist/memory-node-fs/memory-node-fs.js"
     },
     "./folder-calls": {
       "types": "./dist/folder-calls/folder-calls.d.ts",
@@ -62,9 +62,9 @@
         "types": "./dist/memory/memory.d.ts",
         "default": "./dist/memory/memory.js"
       },
-      "./node-modules": {
-        "types": "./dist/node-modules/node-modules.d.ts",
-        "default": "./dist/node-modules/node-modules.js"
+      "./memory-node-fs": {
+        "types": "./dist/memory-node-fs/memory-node-fs.d.ts",
+        "default": "./dist/memory-node-fs/memory-node-fs.js"
       },
       "./folder-calls": {
         "types": "./dist/folder-calls/folder-calls.d.ts",
@@ -93,10 +93,10 @@
     "live:check": "vp test run --config vitest.live.config.ts"
   },
   "dependencies": {
-    "@jsonjoy.com/fs-core": "4.80.1",
-    "@jsonjoy.com/fs-fsa-to-node": "4.80.1",
-    "@jsonjoy.com/fs-node": "4.80.1",
-    "memfs": "4.80.1",
+    "@jsonjoy.com/fs-core": "=4.80.1",
+    "@jsonjoy.com/fs-fsa-to-node": "=4.80.1",
+    "@jsonjoy.com/fs-node": "=4.80.1",
+    "memfs": "=4.80.1",
     "pathe": "^2.0.3"
   },
   "devDependencies": {
