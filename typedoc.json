@@ -6,7 +6,7 @@
     "src/file-calls/file-calls.ts",
     "src/disk/disk.ts",
     "src/memory/memory.ts",
-    "src/node-modules/node-modules.ts",
+    "src/memory-node-fs/memory-node-fs.ts",
     "src/folder-calls/folder-calls.ts",
     "src/browser/browser.ts",
     "src/sync-worker/sync-worker.ts",

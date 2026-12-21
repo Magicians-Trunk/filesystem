@@ -2,7 +2,7 @@ import * as nodePromises from 'node:fs/promises';
 import { promisify } from 'node:util';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { fileSystemOf } from '../memory/memory.ts';
-import { memoryNodeModules } from './node-modules.ts';
+import { memoryNodeFs } from './memory-node-fs.ts';
 
 const refusal = (code: string, more: object = {}) => expect.objectContaining({ code, ...more });
 
@@ -13,25 +13,25 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('a file system in memory in the place of node modules', () => {
+describe('a file system in memory in the place of node:fs', () => {
   it('gives the same files in both modules, and in the forms of the layer', async () => {
-    const { fs, promises } = memoryNodeModules({ '/a': 'one' });
+    const { fs, promises } = memoryNodeFs({ '/a': 'one' });
     expect(fs.promises).toBe(promises);
     await promises.writeFile('/b', 'two');
     expect(fs.readFileSync('/b', 'utf8')).toBe('two');
     const layer = fileSystemOf(fs);
     layer.sync.writeFileSync('/c', 'three');
     expect(await promises.readdir('/')).toEqual(['a', 'b', 'c']);
-    expect(memoryNodeModules().fs.readdirSync('/')).toEqual([]);
+    expect(memoryNodeFs().fs.readdirSync('/')).toEqual([]);
   });
 
   it('gives nothing in promises that the module of node has not', () => {
-    const { promises } = memoryNodeModules();
+    const { promises } = memoryNodeFs();
     expect(Object.keys(promises).filter((name) => !(name in nodePromises))).toEqual([]);
   });
 
   it('keeps each call in a spread, of the modules and of the layer', async () => {
-    const disk = memoryNodeModules({ '/a': 'one' });
+    const disk = memoryNodeFs({ '/a': 'one' });
     const [fs, promises] = [{ ...disk.fs }, { ...disk.promises }];
     expect(fs.readFileSync('/a', 'utf8')).toBe(await promises.readFile('/a', 'utf8'));
     const layer = fileSystemOf(disk.fs);
@@ -43,7 +43,7 @@ describe('a file system in memory in the place of node modules', () => {
 
 describe('a hard link in memory', () => {
   it('gives a file a second name, with one inode, mode and content', async () => {
-    const { fs, promises } = memoryNodeModules({ '/a': 'one', '/d': null });
+    const { fs, promises } = memoryNodeFs({ '/a': 'one', '/d': null });
     fs.symlinkSync('a', '/to-a');
     fs.symlinkSync('d', '/to-d');
     await promises.link('/to-a', '/to-d/b');
@@ -57,7 +57,7 @@ describe('a hard link in memory', () => {
   });
 
   it('refuses a folder, a taken name, and a place that is not there or not writable', () => {
-    const { fs } = memoryNodeModules({ '/a': 'one', '/d': null });
+    const { fs } = memoryNodeFs({ '/a': 'one', '/d': null });
     const refused = { '/d': 'EPERM', '/none': 'ENOENT' };
     for (const [from, code] of Object.entries(refused)) {
       expect(() => fs.linkSync(from, '/b')).toThrow(refusal(code, { path: from, dest: '/b' }));
@@ -71,7 +71,7 @@ describe('a hard link in memory', () => {
   });
 
   it.each([0o600, 0o200])('refuses a new name in a folder with the mode %o', (mode) => {
-    const { fs } = memoryNodeModules({ '/a': 'one', '/d': null });
+    const { fs } = memoryNodeFs({ '/a': 'one', '/d': null });
     fs.chmodSync('/d', mode);
     expect(() => fs.linkSync('/a', '/d/b')).toThrow(refusal('EACCES'));
     fs.chmodSync('/d', 0o755);
@@ -79,7 +79,7 @@ describe('a hard link in memory', () => {
   });
 
   it('moves the time of change of a file that loses one of its names', () => {
-    const { fs } = memoryNodeModules({ '/a': 'one', '/new': 'two', '/d': null, '/e': null });
+    const { fs } = memoryNodeFs({ '/a': 'one', '/new': 'two', '/d': null, '/e': null });
     const goes = {
       '/unlink': () => fs.unlinkSync('/unlink'),
       '/rename': () => fs.renameSync('/new', '/rename'),
@@ -99,7 +99,7 @@ describe('a hard link in memory', () => {
 
 describe('the owner of a file in memory', () => {
   it('reads and writes by the bits of the class that the call is in', () => {
-    const { fs } = memoryNodeModules({ '/f': 'one' });
+    const { fs } = memoryNodeFs({ '/f': 'one' });
     fs.chmodSync('/f', 0o040);
     expect(() => fs.readFileSync('/f')).toThrow(refusal('EACCES'));
     fs.chownSync('/f', 1, 0);
@@ -111,7 +111,7 @@ describe('the owner of a file in memory', () => {
 
 describe('mkdtemp and cp in memory', () => {
   it('makes a new folder each time, by the prefix', async () => {
-    const { fs, promises } = memoryNodeModules();
+    const { fs, promises } = memoryNodeFs();
     const made = [await promises.mkdtemp('/t-'), fs.mkdtempSync('/t-')].map(String);
     expect(made).toEqual([
       expect.stringMatching(/^\/t-\w{6}$/u),
@@ -121,7 +121,7 @@ describe('mkdtemp and cp in memory', () => {
   });
 
   it('copies a folder with its links as links, and refuses one without recursive', async () => {
-    const { fs, promises } = memoryNodeModules({ '/d/sub/f': 'x' });
+    const { fs, promises } = memoryNodeFs({ '/d/sub/f': 'x' });
     fs.symlinkSync('/d/sub', '/d/link');
     await promises.cp('/d', '/copy', { recursive: true });
     expect(fs.readFileSync('/copy/sub/f', 'utf8')).toBe('x');
@@ -137,7 +137,7 @@ describe('what stat and lstat give in memory', () => {
   /** A file made at one time, whose mode changed at a later one. */
   function changed() {
     vi.useFakeTimers({ now: MADE });
-    const disk = memoryNodeModules({ '/f': 'one' });
+    const disk = memoryNodeFs({ '/f': 'one' });
     vi.setSystemTime(CHANGED);
     disk.fs.chmodSync('/f', 0o600);
     return disk;
@@ -181,7 +181,7 @@ describe('what stat and lstat give in memory', () => {
   });
 
   it('gives nothing for what is not there when asked to throw nothing', async () => {
-    const { fs, promises } = memoryNodeModules();
+    const { fs, promises } = memoryNodeFs();
     const quiet = { throwIfNoEntry: false } as const;
     expect([fs.statSync('/none', quiet), fs.lstatSync('/none', quiet)]).toEqual([
       undefined,
@@ -194,7 +194,7 @@ describe('what stat and lstat give in memory', () => {
 
 describe('names in memory that differ only in case', () => {
   it('name two files at first, and one file once case is ignored', () => {
-    const { fs, ignoreCase } = memoryNodeModules({ '/Notes.txt': 'one' });
+    const { fs, ignoreCase } = memoryNodeFs({ '/Notes.txt': 'one' });
     expect(fs.existsSync('/notes.txt')).toBe(false);
     ignoreCase(true);
     fs.writeFileSync('/NOTES.txt', 'two');
@@ -207,7 +207,7 @@ describe('names in memory that differ only in case', () => {
   });
 
   it('name the exact one where two are there that differ in case', () => {
-    const { fs, ignoreCase } = memoryNodeModules({ '/a': 'low', '/A': 'up', '/b': 'b', '/B': 'B' });
+    const { fs, ignoreCase } = memoryNodeFs({ '/a': 'low', '/A': 'up', '/b': 'b', '/B': 'B' });
     ignoreCase(true);
     fs.linkSync('/A', '/up');
     expect(fs.readFileSync('/up', 'utf8')).toBe('up');
@@ -218,7 +218,7 @@ describe('names in memory that differ only in case', () => {
   });
 
   it('take the new case from a rename that changes only the case', async () => {
-    const { fs, promises, ignoreCase } = memoryNodeModules({ '/Dir/Notes.txt': 'one', '/x': 'x' });
+    const { fs, promises, ignoreCase } = memoryNodeFs({ '/Dir/Notes.txt': 'one', '/x': 'x' });
     ignoreCase(true);
     await promises.rename('/Dir/Notes.txt', '/dir/notes.txt');
     await promises.rename('/Dir', '/dir');
@@ -231,11 +231,11 @@ describe('names in memory that differ only in case', () => {
   });
 });
 
-describe('readdir and openAsBlob of the modules in memory', () => {
+describe('readdir and openAsBlob of node:fs in memory', () => {
   const tree = { '/a/q/r': '', '/a/z': '', '/b/x': '', '/c': '' };
 
   it('lists each level before the next, through links, at once and by callback', async () => {
-    const { fs, promises } = memoryNodeModules(tree);
+    const { fs, promises } = memoryNodeFs(tree);
     fs.symlinkSync('b', '/l');
     fs.symlinkSync('gone', '/m');
     const levels = ['a', 'b', 'c', 'l', 'm', 'a/q', 'a/z', 'b/x', 'l/x', 'a/q/r'];
@@ -264,7 +264,7 @@ describe('readdir and openAsBlob of the modules in memory', () => {
   });
 
   it('calls back after the call returns', async () => {
-    const { fs } = memoryNodeModules(tree);
+    const { fs } = memoryNodeFs(tree);
     const heard: string[] = [];
     const listed = new Promise<void>((done) => {
       fs.readdir('/b', () => {
@@ -278,7 +278,7 @@ describe('readdir and openAsBlob of the modules in memory', () => {
   });
 
   it('keeps a backslash in a name, and a path as the call named it', () => {
-    const { fs } = memoryNodeModules({ '/d': null });
+    const { fs } = memoryNodeFs({ '/d': null });
     fs.mkdirSync('/d/x\\y');
     fs.writeFileSync('/d/x\\y/f', '');
     fs.writeFileSync('/d/p\\q', '');
@@ -288,7 +288,7 @@ describe('readdir and openAsBlob of the modules in memory', () => {
   });
 
   it('gives a file as a blob, and refuses at once what is not there', async () => {
-    const { fs } = memoryNodeModules({ '/f': 'one' });
+    const { fs } = memoryNodeFs({ '/f': 'one' });
     expect(await (await fs.openAsBlob('/f')).text()).toBe('one');
     expect(() => fs.openAsBlob('/none')).toThrow(refusal('ENOENT', { syscall: 'stat' }));
   });

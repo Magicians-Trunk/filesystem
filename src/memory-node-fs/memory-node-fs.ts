@@ -1,6 +1,6 @@
 /**
- * A file system in memory in the place of node's own modules, for a test of code that calls
- * `node:fs` and `node:fs/promises` itself. memfs holds the files, and answers as node does.
+ * A file system in memory in the place of `node:fs` and `node:fs/promises`, for a test of code that
+ * calls them itself. memfs holds the files, and answers as node does.
  */
 import { createFsFromVolume } from 'memfs';
 import { HostVolume, hostConstants } from './host-volume.ts';
@@ -20,7 +20,7 @@ export interface MemoryPromiseCalls extends Omit<IFs['promises'], 'open'> {
 }
 
 /** A file system in memory, as node's two modules and with what a test sets on it. */
-export interface MemoryNodeModules {
+export interface MemoryNodeFs {
   /** The calls of `node:fs`, which stand in for the module. A spread of it keeps each call. */
   fs: IFs & {
     /** The calls of `node:fs/promises`, the same as `promises` beside this. */
@@ -36,11 +36,11 @@ export interface MemoryNodeModules {
 }
 
 /**
- * A new file system in memory, in the place of node's own modules. `tree` names its files and
- * folders, as for `memoryFileSystem`. A flag given as a number takes the numbers of
+ * A new file system in memory, in the place of `node:fs` and `node:fs/promises`. `tree` names its
+ * files and folders, as for `memoryFileSystem`. A flag given as a number takes the numbers of
  * `node:fs`'s `constants` on this computer, which `fs.constants` holds too.
  */
-export function memoryNodeModules(tree: NestedDirectoryJSON = {}): MemoryNodeModules {
+export function memoryNodeFs(tree: NestedDirectoryJSON = {}): MemoryNodeFs {
   const volume = new HostVolume();
   volume.fromNestedJSON(tree, '/');
   const promises = Object.assign({}, volume.promises, { constants: hostConstants });

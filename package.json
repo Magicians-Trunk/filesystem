@@ -22,9 +22,9 @@
       "types": "./dist/memory/memory.d.ts",
       "default": "./dist/memory/memory.js"
     },
-    "./node-modules": {
-      "types": "./dist/node-modules/node-modules.d.ts",
-      "default": "./dist/node-modules/node-modules.js"
+    "./memory-node-fs": {
+      "types": "./dist/memory-node-fs/memory-node-fs.d.ts",
+      "default": "./dist/memory-node-fs/memory-node-fs.js"
     },
     "./folder-calls": {
       "types": "./dist/folder-calls/folder-calls.d.ts",
@@ -62,9 +62,9 @@
         "types": "./dist/memory/memory.d.ts",
         "default": "./dist/memory/memory.js"
       },
-      "./node-modules": {
-        "types": "./dist/node-modules/node-modules.d.ts",
-        "default": "./dist/node-modules/node-modules.js"
+      "./memory-node-fs": {
+        "types": "./dist/memory-node-fs/memory-node-fs.d.ts",
+        "default": "./dist/memory-node-fs/memory-node-fs.js"
       },
       "./folder-calls": {
         "types": "./dist/folder-calls/folder-calls.d.ts",
