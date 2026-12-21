@@ -93,10 +93,10 @@
     "live:check": "vp test run --config vitest.live.config.ts"
   },
   "dependencies": {
-    "@jsonjoy.com/fs-core": "4.80.1",
-    "@jsonjoy.com/fs-fsa-to-node": "4.80.1",
-    "@jsonjoy.com/fs-node": "4.80.1",
-    "memfs": "4.80.1",
+    "@jsonjoy.com/fs-core": "=4.80.1",
+    "@jsonjoy.com/fs-fsa-to-node": "=4.80.1",
+    "@jsonjoy.com/fs-node": "=4.80.1",
+    "memfs": "=4.80.1",
     "pathe": "^2.0.3"
   },
   "devDependencies": {
