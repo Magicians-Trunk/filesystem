@@ -195,6 +195,24 @@ describe("a browser's folder in the layer's promise form", () => {
     expect(await calls.readdir('/p/sub')).toEqual(['b.md']);
   });
 
+  it('refuses to remove the top folder, and keeps all that it holds', async () => {
+    const calls = await made();
+    for (const top of ['/', '/.', '//']) {
+      const refused = { code: 'EBUSY', path: top };
+      await expect(calls.rm(top, { recursive: true, force: true })).rejects.toMatchObject(refused);
+      await expect(calls.rmdir(top)).rejects.toMatchObject(refused);
+    }
+    expect(await calls.readdir('/p')).toEqual(['a.md', 'sub']);
+  });
+
+  it('refuses to move the top folder, which holds each place it could go to', async () => {
+    const calls = await made();
+    for (const top of ['/', '/.', '//']) {
+      await expect(calls.rename(top, '/p/z')).rejects.toMatchObject({ code: 'EINVAL' });
+    }
+    expect(await calls.readdir('/p')).toEqual(['a.md', 'sub']);
+  });
+
   it('refuses a folder moved into itself, however its paths are written', async () => {
     const calls = await made();
     for (const [from, to] of [

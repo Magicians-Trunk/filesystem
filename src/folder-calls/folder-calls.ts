@@ -237,16 +237,28 @@ export class FolderCalls implements FileCalls {
     if (options?.recursive !== true && (await this.kindAt(path)) === 'folder') {
       throw refusedFolder(path);
     }
+    this.refuseTop('rm', path);
     const removing = this.calls.rm(path, { recursive: options?.recursive === true });
     await (options?.force === true ? removing.catch(noneIfMissing) : removing);
   };
-  rmdir = (path: string) => this.calls.rmdir(path);
+  /** Removes a folder with nothing in it, but never the top one. */
+  rmdir = async (path: string) => {
+    this.refuseTop('rmdir', path);
+    await this.calls.rmdir(path);
+  };
   unlink = (path: string) => this.calls.unlink(path);
   open = (path: string, flags: 'r' | 'w') => this.calls.open(path, flags);
   copyFile = (from: string, to: string, mode?: number) => this.calls.copyFile(from, to, mode);
   access = (path: string) => this.calls.access(path);
   /** A browser's folder keeps no modes, so this sets nothing. */
   chmod = (path: string, mode: number) => this.calls.chmod(path, mode);
+
+  /** Refuses to remove the top folder, which holds all that the person has there. */
+  private refuseTop(syscall: string, path: string) {
+    if (placeOf(path) === '/') {
+      throw refused('EBUSY', syscall, path);
+    }
+  }
 
   /** What is at a path, or nothing there. Any other refusal of the browser is thrown. */
   private kindAt = (path: string) =>
@@ -274,7 +286,7 @@ export class FolderCalls implements FileCalls {
    * refuses with `ENOTEMPTY`.
    */
   private async moveFolder(from: string, to: string) {
-    if (to.startsWith(`${from}/`)) {
+    if (from === '/' || to.startsWith(`${from}/`)) {
       throw refused('EINVAL', 'rename', from, to);
     }
     const above = await this.kindAt(dirname(to));
