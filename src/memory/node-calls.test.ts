@@ -1,11 +1,15 @@
 import { add, init, statusMatrix } from 'isomorphic-git';
-import { memfs } from 'memfs';
 import { describe, expect, it } from 'vite-plus/test';
+import { createFsFromVolume } from 'memfs';
+import { MemoryVolume } from './memory-volume.ts';
 import { NodeCalls } from './node-calls.ts';
 
 /** A disk in memory with a project's folder, a file and a link to the folder. */
 function made() {
-  const { fs } = memfs({ '/work/p/a.md': 'a', '/work/p/sub/b.md': 'b', '/work/empty': null });
+  const volume = new MemoryVolume();
+  const tree = { '/work/p/a.md': 'a', '/work/p/sub/b.md': 'b', '/work/empty': null };
+  volume.fromNestedJSON(tree, '/');
+  const fs = createFsFromVolume(volume);
   fs.symlinkSync('/work/p', '/work/link');
   return { fs, calls: new NodeCalls(fs.promises) };
 }
@@ -17,8 +21,8 @@ describe("memfs's promise calls as the layer's promise form", () => {
     const entries = await calls.readdir('/work/p', { withFileTypes: true, recursive: true });
     expect(entries.map((entry) => [entry.parentPath, entry.name, entry.isFile()])).toEqual([
       ['/work/p', 'a.md', true],
-      ['/work/p/sub', 'b.md', true],
       ['/work/p', 'sub', false],
+      ['/work/p/sub', 'b.md', true],
     ]);
     expect(entries.find(({ name }) => name === 'sub')!.isDirectory()).toBe(true);
   });

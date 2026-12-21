@@ -1,22 +1,19 @@
 /**
- * memfs's file systems in the layer's promise form: its calls in node's forms, and answered as
- * node answers them where memfs does not. memfs types each result loosely, such as a name that can
- * be bytes, and this gives each in node's form. Where memfs lets a call through that node refuses,
- * or gives another result, this answers as node does first: a rename over a folder or into one
- * reached through a link, and a recursive `mkdir`'s result and its refusal of a file.
+ * memfs's file systems in the layer's promise form: its calls in node's forms. memfs types each
+ * result loosely, such as a name that can be bytes, and this gives each in node's form. It answers
+ * as the file system under it does: `MemoryCore` corrects the one in memory, and `FolderCalls` a
+ * browser's folder.
  */
-import { basename, dirname, join } from 'pathe';
 import {
   bytesOf,
   entryOf,
   isEntry,
   isName,
-  kindOf,
   nameOf,
   statsOf,
   writeOptionsOf,
 } from './node-answers.ts';
-import { encodingOf, refused, refuseRename } from '../file-calls/node-refusals.ts';
+import { encodingOf } from '../file-calls/node-refusals.ts';
 import type {
   AsBytes,
   AsText,
@@ -26,48 +23,7 @@ import type {
   RemoveOptions,
   WriteOptions,
 } from '../file-calls/file-calls.ts';
-import type { Kind } from '../file-calls/node-refusals.ts';
 import type { VendorCalls, VendorEntry, VendorName } from './node-answers.ts';
-
-/**
- * What is at a path: what a link leads to, or with `itself` the link itself, which a rename moves.
- */
-const kindAt = (vendor: VendorCalls, path: string, itself = false): Promise<Kind> =>
-  (itself ? vendor.lstat(path) : vendor.stat(path)).then(kindOf, () => undefined);
-
-/** The first folder on the way to `path` that is not there: none when `path` is. */
-async function firstMissing(vendor: VendorCalls, path: string): Promise<string | undefined> {
-  if ((await kindAt(vendor, path)) !== undefined) {
-    return undefined;
-  }
-  return (await firstMissing(vendor, dirname(path))) ?? path;
-}
-
-/** Makes folders as node does: the first it made comes back, and a file in the way refuses it. */
-async function makeFolders(vendor: VendorCalls, path: string) {
-  const first = await firstMissing(vendor, path);
-  if (first === undefined && (await kindAt(vendor, path)) === 'file') {
-    throw refused('EEXIST', 'mkdir', path);
-  }
-  await vendor.mkdir(path, { recursive: true });
-  return first;
-}
-
-/**
- * Renames as node does: into the real place of the folder named, through any link, and never over
- * something of the other kind or over a folder with something in it.
- */
-async function rename(vendor: VendorCalls, from: string, to: string) {
-  const folder = await vendor.realpath(dirname(to)).then(nameOf, () => dirname(to));
-  const target = join(folder, basename(to));
-  const [moved, there] = await Promise.all([
-    kindAt(vendor, from, true),
-    kindAt(vendor, target, true),
-  ]);
-  const holds = there === 'folder' && (await vendor.readdir(target)).length > 0;
-  refuseRename(from, to, moved, there, holds);
-  await vendor.rename(from, target);
-}
 
 /**
  * A file memfs holds open, as the layer's. memfs's handle syncs its data, which is all that a sync
@@ -88,6 +44,12 @@ export class NodeCalls implements FileCalls {
   constructor(vendor: VendorCalls) {
     this.vendor = vendor;
     this.constants = vendor.constants;
+    // Calls of its own, as the others are, so a spread keeps them too.
+    Object.assign(this, {
+      readFile: this.readFile.bind(this),
+      readlink: this.readlink.bind(this),
+      readdir: this.readdir.bind(this),
+    });
   }
 
   readFile(path: string, options?: AsBytes): Promise<Uint8Array>;
@@ -124,11 +86,8 @@ export class NodeCalls implements FileCalls {
   stat = async (path: string) => statsOf(await this.vendor.stat(path));
   lstat = async (path: string) => statsOf(await this.vendor.lstat(path));
   realpath = async (path: string) => nameOf(await this.vendor.realpath(path));
-  mkdir = (path: string, options?: { recursive?: boolean }) =>
-    options?.recursive === true
-      ? makeFolders(this.vendor, path)
-      : this.vendor.mkdir(path).then(() => undefined);
-  rename = (from: string, to: string) => rename(this.vendor, from, to);
+  mkdir = (path: string, options?: { recursive?: boolean }) => this.vendor.mkdir(path, options);
+  rename = (from: string, to: string) => this.vendor.rename(from, to);
   rm = (path: string, options?: RemoveOptions) => this.vendor.rm(path, options);
   rmdir = (path: string) => this.vendor.rmdir(path);
   unlink = (path: string) => this.vendor.unlink(path);

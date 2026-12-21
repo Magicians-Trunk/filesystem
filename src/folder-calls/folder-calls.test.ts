@@ -130,6 +130,24 @@ describe("a browser's folder in the layer's promise form", () => {
     expect(await calls.readdir('/p')).toEqual(['a.md', 'new', 'sub']);
   });
 
+  it('gives the first folder that a recursive mkdir makes, and refuses a file in the way', async () => {
+    const calls = await made();
+    expect(await calls.mkdir('/p/new/deeper/deepest', { recursive: true })).toBe('/p/new');
+    await expect(calls.mkdir('/p/a.md', { recursive: true })).rejects.toMatchObject({
+      code: 'EEXIST',
+      syscall: 'mkdir',
+    });
+  });
+
+  it('refuses a file moved over a folder', async () => {
+    const calls = await made();
+    await expect(calls.rename('/p/a.md', '/p/sub')).rejects.toMatchObject({
+      code: 'EISDIR',
+      dest: '/p/sub',
+    });
+    expect(await calls.readFile('/p/a.md', 'utf8')).toBe('a');
+  });
+
   it('takes the folder itself as there already, and asks the browser for no folder with no name', async () => {
     const calls = await made();
     expect(await calls.mkdir('/', { recursive: true })).toBeUndefined();
