@@ -3,6 +3,7 @@
  * gives no file system of its own, git and the app share one. Tests use it too.
  */
 import { createFsFromVolume } from 'memfs';
+import { MemorySyncCalls } from './memory-sync-calls.ts';
 import { MemoryVolume } from './memory-volume.ts';
 import { NodeCalls } from './node-calls.ts';
 import { NodeSyncCalls } from './node-sync-calls.ts';
@@ -31,12 +32,19 @@ export const fileSystemOf = (fs: IFs): WholeFileSystem => ({
   watch: watchOf(fs),
 });
 
+/** A file system in memory, whose sync form also shares a file's bytes with no copy. */
+export interface MemoryFileSystem extends WholeFileSystem {
+  /** The sync form. */
+  sync: MemorySyncCalls;
+}
+
 /**
  * A new file system in memory, with the files and folders that `tree` names, as memfs's `memfs`
  * takes them: text for a file, and `null` for an empty folder. It answers as node does.
  */
-export function memoryFileSystem(tree: NestedDirectoryJSON = {}): WholeFileSystem {
+export function memoryFileSystem(tree: NestedDirectoryJSON = {}): MemoryFileSystem {
   const volume = new MemoryVolume();
   volume.fromNestedJSON(tree, '/');
-  return fileSystemOf(createFsFromVolume(volume));
+  const fs = createFsFromVolume(volume);
+  return { ...fileSystemOf(fs), sync: new MemorySyncCalls(fs, volume) };
 }

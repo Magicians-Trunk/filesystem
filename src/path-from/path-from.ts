@@ -1,3 +1,4 @@
+import { resolve } from 'pathe';
 import type { IFileSystemDirectoryHandle, IFileSystemHandle } from 'memfs/lib/fsa/index.js';
 
 /**
@@ -34,4 +35,45 @@ export async function pathFrom<Handle>(
   const names = await top.resolve(picked);
   // memfs's handles end a folder's names with an empty one, where a browser's give none.
   return names === null ? undefined : `/${names.filter((name) => name !== '').join('/')}`;
+}
+
+/**
+ * The folder at a path in a folder that the person picked, by the browser's handle for it: the way
+ * back from `pathFrom`. A page needs the handle of a folder to keep it for a later visit, or to
+ * open a picker in it.
+ *
+ * @param top - The folder whose file system the path is in.
+ * @param path - The path from the top folder, such as `/docs/guide`, and `/` for the folder itself.
+ * @returns The folder's handle.
+ * @throws DOMException The browser's own refusal: a `NotFoundError` where nothing is at the path,
+ *   and a `TypeMismatchError` where a file is.
+ */
+export function folderAt(
+  top: FileSystemDirectoryHandle,
+  path: string,
+): Promise<FileSystemDirectoryHandle>;
+/**
+ * The folder at a path in a folder that memfs makes in memory, by memfs's handle for it.
+ *
+ * @param top - The folder whose file system the path is in.
+ * @param path - The path from the top folder, such as `/docs/guide`, and `/` for the folder itself.
+ * @returns The folder's handle.
+ * @throws DOMException What a browser refuses with: a `NotFoundError` where nothing is at the path,
+ *   and a `TypeMismatchError` where a file is.
+ */
+export function folderAt(
+  top: IFileSystemDirectoryHandle,
+  path: string,
+): Promise<IFileSystemDirectoryHandle>;
+// The implementation, which only the overloads call: each folder gives handles of its own kind.
+export async function folderAt<
+  Folder extends { getDirectoryHandle(name: string): Promise<Folder> },
+>(top: Folder, path: string): Promise<Folder> {
+  let folder = top;
+  for (const name of resolve('/', path)
+    .split('/')
+    .filter((part) => part !== '')) {
+    folder = await folder.getDirectoryHandle(name);
+  }
+  return folder;
 }

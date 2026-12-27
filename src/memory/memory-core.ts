@@ -272,6 +272,26 @@ export class MemoryCore extends VendorCore {
       .find((named) => pathOf(filenameToSteps(named, '/')) === missing[0]);
   };
 
+  /** Gives a file that is there an array itself as what it holds, with no copy, and leaves its times. */
+  holdBytes(path: string, bytes: Uint8Array) {
+    this.fileAt(path).hold(bytes);
+  }
+
+  /** What a file holds, as a new array over the same memory. */
+  heldBytes(path: string): Uint8Array {
+    return this.fileAt(path).held();
+  }
+
+  /** The node of a file, through any link. */
+  private fileAt(path: string): MemoryNode {
+    // memfs types each node as its own, and this core makes each one a `MemoryNode`.
+    const node: MemoryNode = Object(this.getResolvedLinkOrThrow(path, 'open').getNode());
+    if (node.isDirectory()) {
+      throw createError('EISDIR', 'open', path);
+    }
+    return node;
+  }
+
   /** Whether a folder is at a path on the way of a `mkdir`, or nothing. A file refuses the call. */
   private isFolder(at: string, path: string, isLast: boolean) {
     const found = this.getResolvedLinkResult(at);

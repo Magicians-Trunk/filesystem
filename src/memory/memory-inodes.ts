@@ -2,6 +2,7 @@
  * What the corrected core of memfs is made of: its inodes, its names and its open files, each
  * answered as node answers where memfs does not (see: `MemoryCore`).
  */
+import { Buffer } from 'node:buffer';
 import { createError, File, Link, Node } from '@jsonjoy.com/fs-core';
 
 /** The nanoseconds in a millisecond. */
@@ -55,6 +56,8 @@ export class MemoryNode extends Node {
   /** The time of its last change, in nanoseconds. */
   changedNs: bigint;
   private readonly clock: ChangeClock;
+  /** Whether its bytes are in an array that `hold` was given or `held` gave, which stays as it is. */
+  private isHeld = false;
 
   constructor(ino: number, mode: number, clock: ChangeClock) {
     super(ino, mode, OWNER, OWNER);
@@ -76,6 +79,42 @@ export class MemoryNode extends Node {
   /** Sets who may do what. memfs moves the time of last write too, which node leaves. */
   override chmod(perm: number) {
     this.perm = perm;
+  }
+
+  /** Takes an array itself as what the file holds, with no copy, and leaves its times. */
+  hold({ buffer, byteOffset, byteLength }: Uint8Array) {
+    const buf = Buffer.from(buffer, byteOffset, byteLength);
+    // memfs types its two counts of the bytes as its own.
+    Object.assign(this, { buf, size: byteLength, capacity: byteLength });
+    this.isHeld = true;
+  }
+
+  /** What the file holds, as a new array over the same memory. */
+  held(): Uint8Array {
+    this.isHeld = true;
+    return new Uint8Array(this.buf.buffer, this.buf.byteOffset, this.getSize());
+  }
+
+  override write(...asked: Parameters<Node['write']>) {
+    this.letGo();
+    return super.write(...asked);
+  }
+
+  override truncate(length = 0) {
+    if (length > 0) {
+      this.letGo();
+    }
+    // memfs gives an emptied file an array of its own.
+    this.isHeld = false;
+    super.truncate(length);
+  }
+
+  /** Copies bytes that an array outside the file has too, before a change writes in them. */
+  private letGo() {
+    if (this.isHeld) {
+      this.buf = Buffer.from(this.buf);
+      this.isHeld = false;
+    }
   }
 
   override makeSymlink(target: string) {

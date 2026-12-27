@@ -118,3 +118,39 @@ describe('the nodes that the corrected core holds', () => {
     expect(volume.readFileSync('/f', 'utf8')).toBe('two');
   });
 });
+
+/** A file that holds four bytes of six, open to read and write. */
+function sharedFile() {
+  const volume = new MemoryVolume();
+  volume.writeFileSync('/a.md', '');
+  const given = new TextEncoder().encode('-held-');
+  volume.core.holdBytes('/a.md', given.subarray(1, 5));
+  const text = () => volume.readFileSync('/a.md', 'utf8');
+  return { volume, given, text, file: volume.openSync('/a.md', 'r+') };
+}
+
+describe('bytes that the core holds with no copy', () => {
+  it('stay as they were at a write in the middle, which changes the file alone', () => {
+    const { volume, given, text, file } = sharedFile();
+    volume.writeSync(file, 'X', 1);
+    expect(text()).toBe('hXld');
+    expect(new TextDecoder().decode(given)).toBe('-held-');
+  });
+
+  it('stay as they were at a write in the middle of a file that another call wrote', () => {
+    const volume = new MemoryVolume();
+    volume.writeFileSync('/f', 'text');
+    const given = volume.core.heldBytes('/f');
+    volume.writeSync(volume.openSync('/f', 'r+'), 'X', 1);
+    expect(volume.readFileSync('/f', 'utf8')).toBe('tXxt');
+    expect(new TextDecoder().decode(given)).toBe('text');
+  });
+
+  it('stay as they were as the file is cut and grows again', () => {
+    const { volume, given, text, file } = sharedFile();
+    volume.ftruncateSync(file, 2);
+    volume.ftruncateSync(file, 4);
+    expect(text()).toBe('he\0\0');
+    expect(new TextDecoder().decode(given)).toBe('-held-');
+  });
+});

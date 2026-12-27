@@ -13,6 +13,22 @@ async function made() {
   return calls;
 }
 
+/** Has each folder of memfs refuse the names that a browser refuses, which memfs itself takes. */
+function refuseNames(dir: IFileSystemDirectoryHandle) {
+  const folders: IFileSystemDirectoryHandle = Object.getPrototypeOf(dir);
+  for (const kind of ['getDirectoryHandle', 'getFileHandle'] as const) {
+    const taken = folders[kind];
+    vi.spyOn(folders, kind).mockImplementation(
+      new Proxy(taken, {
+        apply: (own, self, given) =>
+          ['', '.', '..'].includes(String(given[0]))
+            ? Promise.reject(new TypeError('Name is not allowed.'))
+            : Reflect.apply(own, self, given),
+      }),
+    );
+  }
+}
+
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
@@ -277,6 +293,30 @@ describe("a browser's folder in the layer's promise form", () => {
       ['b.md'],
       ['b.md'],
     ]);
+  });
+
+  it('takes a path however it is written, where a browser refuses a name with no words or only dots', async () => {
+    const { dir } = fsa({ mode: 'readwrite' });
+    refuseNames(dir);
+    const calls = new FolderCalls(dir);
+    await calls.mkdir('//p//sub/', { recursive: true });
+    await calls.writeFile('//p/a.md', 'a');
+    await calls.appendFile('/p//a.md', 'b');
+    expect(await calls.readFile('/p/sub/../a.md', 'utf8')).toBe('ab');
+    expect([...(await calls.readFile('//p/a.md'))]).toEqual([...new TextEncoder().encode('ab')]);
+    expect(await calls.readdir('//p/')).toEqual(['a.md', 'sub']);
+    expect(await calls.readdir('/p/.', { withFileTypes: true })).toHaveLength(2);
+    expect(await calls.realpath('//p/a.md')).toBe('/p/a.md');
+    await calls.access('//p/./a.md');
+    await calls.copyFile('//p/a.md', '/p//c.md');
+    await calls.rename('//p/c.md', '/p/./d.md');
+    const opened = await calls.open('/p//d.md', 'r');
+    await opened.close();
+    await calls.chmod('//p/d.md', FILE_MODE);
+    await calls.unlink('//p/d.md');
+    await calls.rm('/p//a.md');
+    await calls.rmdir('/p//sub/');
+    expect(await calls.readdir('/p')).toEqual([]);
   });
 
   it("throws any other refusal of the browser's, with its own error as the cause", async () => {

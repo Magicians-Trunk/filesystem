@@ -49,7 +49,10 @@ function noneIfMissing(error: unknown): void {
   }
 }
 
-/** A path from the folder's top, as each check compares it. */
+/**
+ * A path from the folder's top, as each call and each check takes it. A browser refuses a name that is
+ * empty or only dots, which `FsaNodeFs` would ask it for.
+ */
 const placeOf = (path: string) => resolve('/', path);
 
 /**
@@ -162,8 +165,8 @@ export class FolderCalls implements FileCalls {
   readFile(path: string, options: AsText): Promise<string>;
   readFile(path: string, options?: AsBytes | AsText): Promise<Uint8Array | string> {
     return encodingOf(options) === 'utf8'
-      ? this.calls.readFile(path, 'utf8')
-      : this.calls.readFile(path);
+      ? this.calls.readFile(placeOf(path), 'utf8')
+      : this.calls.readFile(placeOf(path));
   }
 
   readdir(path: string): Promise<string[]>;
@@ -175,7 +178,8 @@ export class FolderCalls implements FileCalls {
     path: string,
     options?: { withFileTypes: true; recursive?: boolean },
   ): Promise<string[] | FolderEntry[]> {
-    return options === undefined ? this.calls.readdir(path) : this.calls.readdir(path, options);
+    const place = placeOf(path);
+    return options === undefined ? this.calls.readdir(place) : this.calls.readdir(place, options);
   }
 
   /** Refuses as node does where nothing is at a path, or where it is not a link. */
@@ -204,7 +208,7 @@ export class FolderCalls implements FileCalls {
       return undefined;
     }
     const first = options?.recursive === true ? await this.firstMissing(path) : undefined;
-    await this.calls.mkdir(path, options);
+    await this.calls.mkdir(placeOf(path), options);
     return first;
   };
 
@@ -218,7 +222,7 @@ export class FolderCalls implements FileCalls {
     if (source === target) {
       return;
     }
-    await (kind === 'folder' ? this.moveFolder(source, target) : this.renameFile(from, to));
+    await (kind === 'folder' ? this.moveFolder(source, target) : this.renameFile(source, target));
   };
 
   /** A browser's folder holds no links. */
@@ -226,9 +230,9 @@ export class FolderCalls implements FileCalls {
     Promise.reject(refused('ENOSYS', 'symlink', target, path));
 
   writeFile = (path: string, data: Uint8Array | string, options?: WriteOptions | 'utf8') =>
-    this.calls.writeFile(path, data, options);
-  appendFile = (path: string, data: string) => this.calls.appendFile(path, data);
-  realpath = (path: string) => this.calls.realpath(path);
+    this.calls.writeFile(placeOf(path), data, options);
+  appendFile = (path: string, data: string) => this.calls.appendFile(placeOf(path), data);
+  realpath = (path: string) => this.calls.realpath(placeOf(path));
   /**
    * Removes a file, or a folder only with `recursive`, as node does. With `force`, it takes what is
    * not there as removed, and nothing else: memfs's own `force` hides every refusal of the browser.
@@ -238,20 +242,21 @@ export class FolderCalls implements FileCalls {
       throw refusedFolder(path);
     }
     this.refuseTop('rm', path);
-    const removing = this.calls.rm(path, { recursive: options?.recursive === true });
+    const removing = this.calls.rm(placeOf(path), { recursive: options?.recursive === true });
     await (options?.force === true ? removing.catch(noneIfMissing) : removing);
   };
   /** Removes a folder with nothing in it, but never the top one. */
   rmdir = async (path: string) => {
     this.refuseTop('rmdir', path);
-    await this.calls.rmdir(path);
+    await this.calls.rmdir(placeOf(path));
   };
-  unlink = (path: string) => this.calls.unlink(path);
-  open = (path: string, flags: 'r' | 'w') => this.calls.open(path, flags);
-  copyFile = (from: string, to: string, mode?: number) => this.calls.copyFile(from, to, mode);
-  access = (path: string) => this.calls.access(path);
+  unlink = (path: string) => this.calls.unlink(placeOf(path));
+  open = (path: string, flags: 'r' | 'w') => this.calls.open(placeOf(path), flags);
+  copyFile = (from: string, to: string, mode?: number) =>
+    this.calls.copyFile(placeOf(from), placeOf(to), mode);
+  access = (path: string) => this.calls.access(placeOf(path));
   /** A browser's folder keeps no modes, so this sets nothing. */
-  chmod = (path: string, mode: number) => this.calls.chmod(path, mode);
+  chmod = (path: string, mode: number) => this.calls.chmod(placeOf(path), mode);
 
   /** Refuses to remove the top folder, which holds all that the person has there. */
   private refuseTop(syscall: string, path: string) {
