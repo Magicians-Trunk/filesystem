@@ -2,7 +2,7 @@ import { add, init, statusMatrix } from 'isomorphic-git';
 import { describe, expect, it } from 'vite-plus/test';
 import { memfs } from 'memfs';
 import { fileSystemOf, memoryFileSystem } from './memory.ts';
-import type { MemorySyncCalls } from './memory-sync-calls.ts';
+import type { MemorySync } from './memory.ts';
 
 describe('the memory file system', () => {
   it('holds the files it is made with, in both forms, for git too', async () => {
@@ -52,7 +52,7 @@ describe('bytes that a file in memory holds with no copy', () => {
     expect(files.sync.heldBytesSync('/a.md')).toEqual(new TextEncoder().encode('text'));
   });
 
-  it.each<[string, (sync: MemorySyncCalls) => void, string]>([
+  it.each<[string, (sync: MemorySync) => void, string]>([
     ['a write', (sync) => sync.writeFileSync('/a.md', 'new'), 'new'],
     ['text added', (sync) => sync.appendFileSync('/a.md', '!'), 'held!'],
   ])('stay as they were at %s, which changes the file alone', (_, change, text) => {

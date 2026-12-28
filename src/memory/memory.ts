@@ -8,7 +8,12 @@ import { MemoryVolume } from './memory-volume.ts';
 import { NodeCalls } from './node-calls.ts';
 import { NodeSyncCalls } from './node-sync-calls.ts';
 import type { IFs, NestedDirectoryJSON } from 'memfs';
-import type { Watch, WatchEvent, WholeFileSystem } from '../file-calls/file-calls.ts';
+import type {
+  FileSyncCalls,
+  Watch,
+  WatchEvent,
+  WholeFileSystem,
+} from '../file-calls/file-calls.ts';
 
 /** A change's kind, from memfs's name for it: `'rename'` or `'change'`, as node names them. */
 const eventOf = (event: string): WatchEvent => (event === 'rename' ? 'rename' : 'change');
@@ -32,10 +37,23 @@ export const fileSystemOf = (fs: IFs): WholeFileSystem => ({
   watch: watchOf(fs),
 });
 
+/**
+ * The sync form of a file system in memory. Its own two calls take and give a file's bytes with no
+ * copy. Nothing may change what is in an array that they share.
+ */
+export interface MemorySync extends FileSyncCalls {
+  /** Gives a file that is there an array itself as what it holds. A watch hears nothing. */
+  holdBytesSync: (path: string, bytes: Uint8Array) => void;
+  /** What a file holds, as a new array over the file's own memory. */
+  heldBytesSync: (path: string) => Uint8Array;
+}
+
 /** A file system in memory, whose sync form also shares a file's bytes with no copy. */
 export interface MemoryFileSystem extends WholeFileSystem {
   /** The sync form. */
-  sync: MemorySyncCalls;
+  sync: MemorySync;
+  /** The watch of a folder. */
+  watch: Watch;
 }
 
 /**
