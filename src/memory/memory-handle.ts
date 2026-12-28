@@ -21,29 +21,6 @@ export class MemoryHandle extends FileHandle {
     return this.whileOpen('fchown', () => super.chown(...asked));
   }
 
-  /**
-   * A stream that writes to the file. It gives the error of a failed write, which memfs's own
-   * loses, since it closes itself first. Node's stream does the rest: it closes the file at the end
-   * or at an error, unless `autoClose` is `false`.
-   */
-  override createWriteStream(
-    options?: Parameters<FileHandle['createWriteStream']>[0],
-  ): ReturnType<FileHandle['createWriteStream']> {
-    const closing = { ...options, autoClose: false, autoDestroy: options?.autoClose !== false };
-    const stream = super.createWriteStream(closing);
-    Object.assign(stream, {
-      // memfs writes the chunks that wait as one, and loses the error of that write.
-      _writev: null,
-      _destroy: (failed: Error | null, done: (error: Error | null) => void) => {
-        void this.close().then(
-          () => done(failed),
-          (error: Error) => done(failed ?? error),
-        );
-      },
-    });
-    return stream;
-  }
-
   /** Done at once, since memory holds each write. */
   override datasync() {
     return this.whileOpen('fdatasync', () => super.datasync());

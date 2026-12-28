@@ -1,6 +1,7 @@
 /**
  * memfs's `Volume` over the corrected core, with the faults that are the volume's own corrected:
- * the time of change in its stats, a closed handle, and the order and the folders of a `readdir`.
+ * the time of change in its stats, a closed handle, the order and the folders of a `readdir`, the
+ * errors of a write stream, and what `mkdtemp` and `realpath` give and refuse.
  */
 import {
   Dirent,
@@ -12,6 +13,8 @@ import {
 import { MemoryCore } from './memory-core.ts';
 import { MemoryHandle } from './memory-handle.ts';
 import { NS_IN_MS } from './memory-inodes.ts';
+import { correctRealpath, correctTemp } from './memory-paths.ts';
+import { writeStreamOf } from './memory-write-stream.ts';
 import type { Stats } from '@jsonjoy.com/fs-node';
 import type { Node } from '@jsonjoy.com/fs-core';
 import type { MemoryNode } from './memory-inodes.ts';
@@ -107,6 +110,14 @@ class MemoryPromises extends FsPromises {
       lastFirst: true,
       followsLinks: typeof options !== 'object' || options.withFileTypes !== true,
     });
+
+  /** The system's own, as node's promise form asks for it. */
+  override readonly realpath: FsPromises['realpath'] = (path, options) =>
+    new Promise((done, fail) => {
+      this.#volume.realpath.native(path, options ?? {}, (error, real) =>
+        error ? fail(error) : done(real!),
+      );
+    });
 }
 
 /** memfs's volume, answered as node answers. */
@@ -130,6 +141,9 @@ export class MemoryVolume extends Volume {
     exactLater(this, 'stat', nodeAt);
     exactLater(this, 'lstat', nodeItself);
     exactLater(this, 'fstat', nodeOpen);
+    correctTemp(this, core);
+    correctRealpath(this, core);
+    this.WriteStream = writeStreamOf(this);
     const { readdirSync } = this;
     this.readNames = readdirSync;
     this.readdirSync = (path, options) => this.listed(path, options, LEVEL_BY_LEVEL);

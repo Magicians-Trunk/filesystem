@@ -32,6 +32,8 @@ describe("what the corrected core takes from memfs's own packages", () => {
     const stats = ['fstat', 'fstatSync', 'lstat', 'lstatSync', 'stat', 'statSync'];
     const reads = [...stats, 'readdir', 'readdirSync'];
     expect(callsOf(volume, reads)).toEqual(reads);
+    const paths = ['WriteStream', 'mkdtemp', 'mkdtempSync', 'realpath', 'realpathSync'];
+    expect(callsOf(volume, paths)).toEqual(paths);
     const flagged = [
       'appendFile',
       'appendFileSync',
@@ -45,12 +47,11 @@ describe("what the corrected core takes from memfs's own packages", () => {
     ];
     expect(callsOf(volume, flagged)).toEqual(flagged);
     expect(volume.promises).toBeInstanceOf(FsPromises);
-    expect(callsOf(volume.promises, ['readdir'])).toEqual(['readdir']);
+    expect(callsOf(volume.promises, ['readdir', 'realpath'])).toEqual(['readdir', 'realpath']);
     const handle = [
       'appendFile',
       'chmod',
       'chown',
-      'createWriteStream',
       'datasync',
       'readFile',
       'stat',
