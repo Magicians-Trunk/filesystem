@@ -3,8 +3,6 @@ import type { FileHandle, Volume } from '@jsonjoy.com/fs-node';
 
 /** Node's options of a write stream, or the encoding alone. */
 type StreamOptions = Parameters<Volume['createWriteStream']>[1];
-/** Those options, as an object. */
-type WholeOptions = Exclude<StreamOptions, string>;
 /** What a stream calls once a step of it ends, with the step's error. */
 type StepDone = (error?: Error | null) => void;
 
@@ -23,7 +21,8 @@ export function writeStreamOf(volume: Volume): Volume['WriteStream'] {
     declare _fileHandle: FileHandle | null;
 
     constructor(path: Parameters<Volume['createWriteStream']>[0], options?: StreamOptions) {
-      const asked: WholeOptions = typeof options === 'string' ? { encoding: options } : options;
+      const asked =
+        typeof options === 'string' ? { encoding: options, autoClose: undefined } : options;
       super(path, { ...asked, autoClose: false, autoDestroy: asked?.autoClose !== false });
       // memfs writes the chunks that wait as one, and loses the error of that write.
       Object.assign(this, { _writev: null });

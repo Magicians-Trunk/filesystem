@@ -60,7 +60,7 @@ describe('a write that makes a read-only file in memory', () => {
 describe('mkdtemp in memory', () => {
   it('makes a folder that only its owner may use, in each form', async () => {
     const { fs, promises } = memoryNodeFs();
-    const back = promisify((prefix: string, done: (error: Error | null, path?: string) => void) =>
+    const back = promisify((prefix: string, done: (error?: Error | null, path?: string) => void) =>
       fs.mkdtemp(prefix, done),
     );
     for (const made of [fs.mkdtempSync('/t-'), await promises.mkdtemp('/t-'), await back('/t-')]) {
