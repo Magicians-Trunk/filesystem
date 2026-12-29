@@ -17,10 +17,21 @@ export const { constants: hostConstants } = process.getBuiltinModule('node:fs');
 /** The flags that say more of an open than whether it reads or writes, which memory follows. */
 const FLAGS = ['O_CREAT', 'O_EXCL', 'O_TRUNC', 'O_APPEND', 'O_DIRECTORY', 'O_NOFOLLOW'] as const;
 
+/**
+ * Node's names of flags that memfs lacks: an append whose each write reaches the disk before it ends.
+ * Memory holds each write at once, so each is a plain append.
+ */
+const SYNC_APPENDS = new Map<unknown, string>([
+  ['as', 'a'],
+  ['sa', 'a'],
+  ['as+', 'a+'],
+  ['sa+', 'a+'],
+]);
+
 /** Flags as memfs takes them: a number of this computer's in memfs's own numbers, which are Linux's. */
 function memoryFlags(flags: unknown): unknown {
   if (typeof flags !== 'number') {
-    return flags ?? 'r';
+    return SYNC_APPENDS.get(flags) ?? flags ?? 'r';
   }
   const access = flags & (hostConstants.O_WRONLY | hostConstants.O_RDWR);
   return FLAGS.filter((name) => (flags & hostConstants[name]) !== 0)
@@ -56,7 +67,10 @@ const changing = <Call extends VolumeCall>(
 export class HostVolume extends MemoryVolume {
   constructor() {
     super();
-    this.open = changing(this.open, 1, memoryFlags);
+    // memfs takes a mode of 0 as none given, and one in text as it is.
+    this.open = changing(changing(this.open, 1, memoryFlags), 2, (mode) =>
+      mode === 0 ? '0' : mode,
+    );
     this.openSync = changing(this.openSync, 1, memoryFlags);
     this.readFile = changing(this.readFile, 1, withMemoryFlag);
     this.readFileSync = changing(this.readFileSync, 1, withMemoryFlag);

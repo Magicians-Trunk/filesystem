@@ -14,6 +14,8 @@ export const OWNER = 0;
 
 /** The part of a mode that says what is at a path: a file, a folder or a link. */
 const KIND_BITS = 0o170000;
+/** What those bits are for a file. */
+const FILE_KIND = 0o100000;
 /** The mode of a new file, before the mask. */
 const FILE_MODE = 0o100666;
 /** The mode of a link: anyone may follow it. */
@@ -45,6 +47,11 @@ export class ChangeClock {
 
 /** A file, a folder or a link in memory. */
 export class MemoryNode extends Node {
+  /**
+   * Whether the open that makes the file is not done. The file's mode binds only the opens after
+   * that one, so that one can write a file that it makes read-only.
+   */
+  isNew: boolean;
   /** The time of its last change, in nanoseconds. */
   changedNs: bigint;
   private readonly clock: ChangeClock;
@@ -53,6 +60,7 @@ export class MemoryNode extends Node {
     super(ino, mode, OWNER, OWNER);
     this.clock = clock;
     this.changedNs = clock.next();
+    this.isNew = (mode & KIND_BITS) === FILE_KIND;
   }
 
   /** memfs sets it on each change, to the millisecond. */
@@ -73,6 +81,7 @@ export class MemoryNode extends Node {
   override makeSymlink(target: string) {
     super.makeSymlink(target);
     this.mode = LINK_MODE;
+    this.isNew = false;
   }
 
   /** The bytes that a file holds, or those of where a link leads, which memfs leaves at none. */
@@ -99,7 +108,7 @@ export class MemoryNode extends Node {
   private allows(bit: number, uid: number, gid: number) {
     const inGroup = gid === this.gid ? CLASS_SHIFT.group : CLASS_SHIFT.others;
     const shift = uid === this.uid ? CLASS_SHIFT.owner : inGroup;
-    return (this.mode & ~KIND_BITS & (bit << shift)) !== 0;
+    return this.isNew || (this.mode & ~KIND_BITS & (bit << shift)) !== 0;
   }
 }
 

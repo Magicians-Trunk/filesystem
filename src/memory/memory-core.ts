@@ -124,7 +124,10 @@ export class MemoryCore extends VendorCore {
     return folder;
   }
 
-  /** Opens a file with one that keeps to its flags. It empties only a file that can be written. */
+  /**
+   * Opens a file with one that keeps to its flags. It empties only a file that can be written. The
+   * open that makes a file ends here, and from then on the file's mode counts.
+   */
   override openLink(link: Link, flags: number, follows?: boolean, path = link.getPath()) {
     if ((flags & EMPTIES) !== 0) {
       const node = link.getNode();
@@ -138,6 +141,7 @@ export class MemoryCore extends VendorCore {
     const { node, fd, link: opened } = super.openLink(link, flags, follows, path);
     const file = new MemoryFile(opened, node, flags, fd);
     this.fds[fd] = file;
+    Object.assign(node, { isNew: false });
     return file;
   }
 
