@@ -7,6 +7,7 @@
  */
 import { once } from 'node:events';
 import { Worker } from 'node:worker_threads';
+import { endAfterCheck } from '@magicians/config/vitest/live-check';
 import { describe, expect, it } from 'vite-plus/test';
 import { SyncChannel } from '../src/sync-worker/sync-channel.ts';
 import { WorkerSyncCalls } from '../src/browser/worker-sync-calls.ts';
@@ -17,6 +18,7 @@ async function served(over: 'folder' | 'memory') {
   const server = new Worker(new URL('sync-server.ts', import.meta.url), {
     workerData: { buffer: channel.buffer, over },
   });
+  endAfterCheck(() => server.terminate());
   await once(server, 'message');
   return { channel, server, calls: new WorkerSyncCalls(channel) };
 }
@@ -34,15 +36,13 @@ describe('the sync form, with its worker in a thread of its own', () => {
     channel.close();
     expect(await stopped).toEqual(['stopped']);
     expect(() => calls.statSync('/q')).toThrow(expect.objectContaining({ code: 'EPIPE' }));
-    await server.terminate();
   });
 
   it('reads links where the file system holds them', async () => {
-    const { channel, server, calls } = await served('memory');
+    const { channel, calls } = await served('memory');
     calls.writeFileSync('/a.md', 'a');
     calls.symlinkSync('/a.md', '/l');
     expect(calls.readlinkSync('/l')).toBe('/a.md');
     channel.close();
-    await server.terminate();
   });
 });

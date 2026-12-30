@@ -1,5 +1,4 @@
-import { testGlobalSetup, testSetup } from '@magicians/config/vitest';
-import { defineConfig } from 'vite-plus/test/config';
+import { createLiveConfig } from '@magicians/config/vitest/live-checks';
 
 /**
  * The package's live checks (Testing Standards, Live checks), each a `*.live.ts` file in `live`. No
@@ -7,11 +6,4 @@ import { defineConfig } from 'vite-plus/test/config';
  * `vp run live:check --project filesystem` at the root of The Trunk's repository, whose list names
  * this config. They run the sync worker in a thread of its own, on this computer's node.
  */
-export default defineConfig({
-  test: {
-    name: 'filesystem',
-    include: ['live/*.live.ts'],
-    globalSetup: testGlobalSetup,
-    setupFiles: testSetup,
-  },
-});
+export default createLiveConfig({ test: { name: 'filesystem', include: ['live/*.live.ts'] } });
